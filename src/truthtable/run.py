@@ -48,11 +48,16 @@ def main():
     p.add_argument("--api-key-env", help="name of the env var holding the API key (keys never go on the command line)")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--only", nargs="*", help="question ids to run")
+    p.add_argument("--context", choices=["c0", "c1", "c2"], default="c0",
+                   help="c0 schema only; c1 + column dictionary; c2 + data-team notes (files in <suite dir>/context/)")
     a = p.parse_args()
 
     qs = [q for q in load(a.suite) if not a.only or q["id"] in a.only]
     con = connect(a.db)
-    context, ctx_name = schema_ddl(con), "c0"  # C1/C2 arrive with the context docs
+    ctx_name = a.context
+    docs = {"c0": [], "c1": ["c1_dictionary.md"], "c2": ["c1_dictionary.md", "c2_glossary.md"]}[ctx_name]
+    context = "\n\n".join([schema_ddl(con)] + [open(os.path.join(os.path.dirname(a.suite), "context", d)).read()
+                                                 for d in docs])
     api_key = os.environ[a.api_key_env] if a.api_key_env else None
 
     done = set()
