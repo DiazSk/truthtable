@@ -24,7 +24,7 @@ def replay(r):
     the same up to that reply, so nothing after it could have happened."""
     steps = 0
     for i, m in enumerate(r["messages"]):
-        if m["role"] != "assistant":
+        if m.get("role") != "assistant":  # --cmd traces hold tool calls, not chat messages
             continue
         steps += 1
         if not m.get("tool_calls") and (final := final_answer(m)) is not None:

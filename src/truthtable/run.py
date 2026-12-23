@@ -15,6 +15,8 @@ agent failure.
 import argparse
 import json
 import os
+import shlex
+import subprocess
 import time
 
 from truthtable.agents import run_agent, schema_ddl
@@ -38,19 +40,34 @@ def score(q, con, sql):
     return ok, why, None
 
 
+def run_cmd(cmd, question, context, db):
+    """The --cmd contract: {question, context, db_path} as JSON on stdin; {sql, answer_text, steps, trace}
+    as JSON on stdout. sql None means no answer (E1). A non-zero exit stops the run (an outage, not a failure)."""
+    p = subprocess.run(shlex.split(cmd), input=json.dumps({"question": question, "context": context, "db_path": db}),
+                       capture_output=True, text=True, timeout=1800)
+    if p.returncode:
+        raise RuntimeError(f"agent command failed ({p.returncode}): {p.stderr.strip()[-500:]}")
+    out = json.loads(p.stdout)
+    return {"sql": out.get("sql"), "answer_text": out.get("answer_text"), "steps": out.get("steps") or 0,
+            "messages": out.get("trace", []), "agent_meta": out.get("meta")}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("suite")
     p.add_argument("db")
     p.add_argument("out")
-    p.add_argument("--model", required=True)
-    p.add_argument("--base-url", required=True)
+    p.add_argument("--model", required=True, help="model name; with --cmd, the label recorded in results")
+    p.add_argument("--base-url", help="OpenAI-protocol endpoint for the built-in loop")
+    p.add_argument("--cmd", help="run this agent command instead of the built-in loop (see run_cmd)")
     p.add_argument("--api-key-env", help="name of the env var holding the API key (keys never go on the command line)")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--only", nargs="*", help="question ids to run")
     p.add_argument("--context", choices=["c0", "c1", "c2"], default="c0",
                    help="c0 schema only; c1 + column dictionary; c2 + data-team notes (files in <suite dir>/context/)")
     a = p.parse_args()
+    if not (a.base_url or a.cmd):
+        p.error("give --base-url (built-in loop) or --cmd (external agent)")
 
     qs = [q for q in load(a.suite) if not a.only or q["id"] in a.only]
     con = connect(a.db)
@@ -72,14 +89,16 @@ def main():
                 if (q["id"], ph, a.model, ctx_name, run) in done:
                     continue
                 t = time.monotonic()
-                res = run_agent(con, question, context, model=a.model, base_url=a.base_url, api_key=api_key)
+                res = run_cmd(a.cmd, question, context, a.db) if a.cmd else \
+                    run_agent(con, question, context, model=a.model, base_url=a.base_url, api_key=api_key)
                 seconds = round(time.monotonic() - t, 1)
                 passed, reason, error = score(q, con, res["sql"]) if res["sql"] is not None \
                     else (False, "no answer (E1)", None)
                 f.write(json.dumps({"id": q["id"], "phrasing": ph, "question": question, "model": a.model, "context": ctx_name, "run": run,
                                     "pass": passed, "reason": reason, "error": error, "sql": res["sql"],
                                     "answer_text": res["answer_text"], "steps": res["steps"], "seconds": seconds,
-                                    "messages": res["messages"]}, default=str) + "\n")
+                                    "messages": res["messages"], "agent_meta": res.get("agent_meta")},
+                                   default=str) + "\n")
                 f.flush()
                 mark = {True: "PASS", False: "FAIL", None: "JUDGE"}[passed]
                 print(f"{mark:5} {q['id']:32}#{ph} {seconds:6.1f}s {res['steps']:2} steps  {reason}", flush=True)

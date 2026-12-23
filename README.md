@@ -60,6 +60,20 @@ Results append to the JSONL with the full transcript, and a rerun skips finished
 hosted API, pass its base URL and `--api-key-env NAME_OF_ENV_VAR`. The model can run on another
 machine: point `--base-url` at it.
 
+### Run Claude Code as the agent
+
+`--cmd` runs any agent that reads `{question, context, db_path}` as JSON on stdin and prints
+`{sql, answer_text}` on stdout. The bundled Claude Code wrapper uses your own Claude plan:
+
+```bash
+uv run python -m truthtable.run suites/medicare/questions.yaml medicare.duckdb results/claude-code-sonnet_c0.jsonl \
+  --model claude-code-sonnet --cmd "python -m truthtable.claude_code --model sonnet"
+```
+
+It gets the same system prompt and the same four tools (served over MCP by `truthtable.mcp_server`),
+with no built-in tools, other MCP servers, settings, hooks, plugins or CLAUDE.md. Claude Code still
+adds its own environment block, including today's date, which the local models don't get.
+
 Rescore later against the current gold and hand grades, without calling the model:
 
 ```bash
