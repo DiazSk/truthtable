@@ -93,6 +93,7 @@ uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duck
 | L2 | Wrong filter | I3 | Declined a question the data can answer |
 | L3 | Wrong metric definition (e.g. averaging averages) | P1 | Right result, misreported in the prose |
 | E3 | Answer in prose with no SQL to verify | | |
+| H1 | *Not an agent failure:* right in the prose, but the SQL's shape defeats the scorer (a later row, a breakdown, $ billions) | | |
 
 Hand labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note`).
 

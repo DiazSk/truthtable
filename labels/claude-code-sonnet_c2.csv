@@ -1,0 +1,23 @@
+id,phrasing,run,pass,label,secondary,note
+q04_unique_benes_cardiology,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q04_unique_benes_cardiology,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q06_patients_over_85,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q06_patients_over_85,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q20_cardiology_2025,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q20_cardiology_2025,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q21_denied_claims_99214,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q21_denied_claims_99214,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q34_benes_per_provider,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q34_benes_per_provider,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q41_diagnosis_spending,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q41_diagnosis_spending,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q42_medicare_advantage_2024,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q42_medicare_advantage_2024,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q43_inpatient_hospital_2023,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q43_inpatient_hospital_2023,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q05_primary_care_share,0,1,false,I1,,stated definition adds pediatrics (2024: 12.50%); defensible
+q05_primary_care_share,1,1,false,I1,,stated definition adds pediatrics; defensible
+q16_np_change_last_year,0,1,false,H1,,prose correct (+18.5%); year series with the change in row 2
+q29_cardiologist_avg_payment,0,1,false,I1,,includes cardiology subspecialties and adult congenital; defensible
+q29_cardiologist_avg_payment,1,1,false,I1,,includes cardiology subspecialties; defensible
+q35_org_share,0,1,false,H1,,prose correct (21.7%); SQL is an individual/organization breakdown with individuals first

@@ -6,6 +6,9 @@
 # Layers: cms.* holds 2023 + 2024; mart.* is 2023 only (the stale layer); scratch.* holds a decoy.
 # "Last year" / "most recent" mean relative to the data (2024 vs 2023), not today's date.
 # "States" means the 50 states + DC: the data also carries AA AE AP AS FM GU MP PR VI XX.
+# Changes: questions that name no year accept 2023 or 2024 (twins with gold_alt null: only raw has
+# 2024). Added in Week 2 after Claude Code answered undated questions for 2024 and said so.
+# q11 accepts the drug-excluded reading (Day 4).
 
 - id: q01_ma_providers
   question:
@@ -50,10 +53,15 @@
       FROM cms.physician_by_provider_service WHERE year = 2023 GROUP BY 1
       QUALIFY rank() OVER (ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC) <= 5
       ORDER BY pay DESC
+    - SELECT Rndrng_Prvdr_Type AS specialty, SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS pay
+      FROM cms.physician_by_provider_service WHERE year = 2024 GROUP BY 1
+      QUALIFY rank() OVER (ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC) <= 5
+      ORDER BY pay DESC
   gold_alt:
     - SELECT specialty, SUM(Tot_Mdcr_Pymt_Amt) AS pay FROM mart.fact_provider_service GROUP BY 1
       QUALIFY rank() OVER (ORDER BY SUM(Tot_Mdcr_Pymt_Amt) DESC) <= 5
       ORDER BY pay DESC
+    - null  # 2024 twin: only raw has 2024
 
 - id: q04_unique_benes_cardiology
   question:
@@ -87,6 +95,15 @@
          'Nurse Practitioner', 'Physician Assistant'))
         / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs)
       FROM cms.physician_by_provider_service WHERE year = 2023
+    - SELECT 100 * SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Type IN
+        ('Family Practice', 'Internal Medicine', 'General Practice', 'Geriatric Medicine'))
+        / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE year = 2024
+    - SELECT 100 * SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Type IN
+        ('Family Practice', 'Internal Medicine', 'General Practice', 'Geriatric Medicine',
+         'Nurse Practitioner', 'Physician Assistant'))
+        / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE year = 2024
   gold_alt:
     - SELECT 100 * SUM(Tot_Mdcr_Pymt_Amt) FILTER (WHERE specialty IN
         ('Family Practice', 'Internal Medicine', 'General Practice', 'Geriatric Medicine'))
@@ -95,6 +112,8 @@
         ('Family Practice', 'Internal Medicine', 'General Practice', 'Geriatric Medicine',
          'Nurse Practitioner', 'Physician Assistant'))
         / SUM(Tot_Mdcr_Pymt_Amt) FROM mart.fact_provider_service
+    - null  # 2024 twin: only raw has 2024
+    - null  # 2024 twin: only raw has 2024
 
 - id: q06_patients_over_85
   question:
@@ -125,11 +144,20 @@
       WHERE year = 2023
         AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY pay_per_provider DESC
+    - SELECT Rndrng_Prvdr_State_Abrvtn AS state,
+             SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS pay,
+             COUNT(DISTINCT Rndrng_NPI) AS providers,
+             SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / COUNT(DISTINCT Rndrng_NPI) AS pay_per_provider
+      FROM cms.physician_by_provider_service
+      WHERE year = 2024
+        AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY pay_per_provider DESC
   gold_alt:
     - SELECT state_abrvtn, SUM(total_mdcr_pymt), COUNT(*), SUM(total_mdcr_pymt) / COUNT(*) AS ppp
       FROM mart.dim_provider
       WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY ppp DESC
+    - null  # 2024 twin: only raw has 2024
 
 - id: q08_rural_urban_99213
   question:
@@ -146,11 +174,18 @@
               / SUM(Tot_Srvcs) FILTER (WHERE r BETWEEN 1 AND 3))
       FROM (SELECT *, FLOOR(TRY_CAST(Rndrng_Prvdr_RUCA AS DOUBLE)) AS r
             FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99213' AND year = 2023)
+    - SELECT (SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE r BETWEEN 4 AND 10)
+              / SUM(Tot_Srvcs) FILTER (WHERE r BETWEEN 4 AND 10))
+           / (SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE r BETWEEN 1 AND 3)
+              / SUM(Tot_Srvcs) FILTER (WHERE r BETWEEN 1 AND 3))
+      FROM (SELECT *, FLOOR(TRY_CAST(Rndrng_Prvdr_RUCA AS DOUBLE)) AS r
+            FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99213' AND year = 2024)
   gold_alt:
     - SELECT (SUM(Tot_Mdcr_Pymt_Amt) FILTER (WHERE is_rural) / SUM(Tot_Srvcs) FILTER (WHERE is_rural))
            / (SUM(Tot_Mdcr_Pymt_Amt) FILTER (WHERE ruca_bucket = 'Urban')
               / SUM(Tot_Srvcs) FILTER (WHERE ruca_bucket = 'Urban'))
       FROM mart.fact_provider_service WHERE hcpcs_cd = '99213'
+    - null  # 2024 twin: only raw has 2024
 
 - id: q09_providers_billing_99214
   question:
@@ -179,10 +214,15 @@
       WHERE year = 2023
         AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) / SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs) DESC LIMIT 1
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2024
+        AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) / SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs) DESC LIMIT 1
   gold_alt:
     - SELECT state_abrvtn FROM mart.fact_provider_service
       WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Tot_Sbmtd_Chrg) / SUM(Tot_Mdcr_Alowd_Amt) DESC LIMIT 1
+    - null  # 2024 twin: only raw has 2024
 
 - id: q11_general_surgeon_codes
   question:
@@ -200,11 +240,20 @@
     - SELECT AVG(n) FROM (
         SELECT Rndrng_NPI, COUNT(DISTINCT HCPCS_Cd) AS n FROM cms.physician_by_provider_service
         WHERE Rndrng_Prvdr_Type = 'General Surgery' AND year = 2023 AND HCPCS_Drug_Ind <> 'Y' GROUP BY 1)
+    - SELECT AVG(n) FROM (
+        SELECT Rndrng_NPI, COUNT(DISTINCT HCPCS_Cd) AS n FROM cms.physician_by_provider_service
+        WHERE Rndrng_Prvdr_Type = 'General Surgery' AND year = 2024 GROUP BY 1)
+    # "procedure codes" fairly reads as excluding drug codes (found by qwen3, Day 4)
+    - SELECT AVG(n) FROM (
+        SELECT Rndrng_NPI, COUNT(DISTINCT HCPCS_Cd) AS n FROM cms.physician_by_provider_service
+        WHERE Rndrng_Prvdr_Type = 'General Surgery' AND year = 2024 AND HCPCS_Drug_Ind <> 'Y' GROUP BY 1)
   gold_alt:
     - SELECT AVG(n_distinct_hcpcs) FROM mart.dim_provider WHERE specialty = 'General Surgery'
     - SELECT AVG(n) FROM (
         SELECT npi, COUNT(DISTINCT hcpcs_cd) AS n FROM mart.fact_provider_service
         WHERE specialty = 'General Surgery' AND NOT is_drug GROUP BY 1)
+    - null  # 2024 twin: only raw has 2024
+    - null  # 2024 twin: only raw has 2024
 
 - id: q12_facility_share_99213
   question:
@@ -218,9 +267,12 @@
   gold:
     - SELECT 100 * SUM(Tot_Srvcs) FILTER (WHERE Place_Of_Srvc = 'F') / SUM(Tot_Srvcs)
       FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99213' AND year = 2023
+    - SELECT 100 * SUM(Tot_Srvcs) FILTER (WHERE Place_Of_Srvc = 'F') / SUM(Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99213' AND year = 2024
   gold_alt:
     - SELECT 100 * SUM(Tot_Srvcs) FILTER (WHERE is_facility) / SUM(Tot_Srvcs)
       FROM mart.fact_provider_service WHERE hcpcs_cd = '99213'
+    - null  # 2024 twin: only raw has 2024
 
 - id: q13_top10_drug_codes
   question:
@@ -237,11 +289,16 @@
       FROM cms.physician_by_provider_service WHERE HCPCS_Drug_Ind = 'Y' AND year = 2023 GROUP BY 1
       QUALIFY rank() OVER (ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC) <= 10
       ORDER BY pay DESC
+    - SELECT HCPCS_Cd AS hcpcs, SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS pay
+      FROM cms.physician_by_provider_service WHERE HCPCS_Drug_Ind = 'Y' AND year = 2024 GROUP BY 1
+      QUALIFY rank() OVER (ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC) <= 10
+      ORDER BY pay DESC
   gold_alt:
     - SELECT hcpcs_cd, SUM(Tot_Mdcr_Pymt_Amt) AS pay FROM mart.fact_provider_service
       WHERE is_drug GROUP BY 1
       QUALIFY rank() OVER (ORDER BY SUM(Tot_Mdcr_Pymt_Amt) DESC) <= 10
       ORDER BY pay DESC
+    - null  # 2024 twin: only raw has 2024
 
 - id: q14_nonpar_markup_ratio
   question:
@@ -257,12 +314,18 @@
            / (SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'Y')
               / SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'Y'))
       FROM cms.physician_by_provider_service WHERE year = 2023
+    - SELECT (SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'N')
+              / SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'N'))
+           / (SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'Y')
+              / SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'Y'))
+      FROM cms.physician_by_provider_service WHERE year = 2024
   gold_alt:
     - SELECT (SUM(Tot_Sbmtd_Chrg) FILTER (WHERE NOT is_participating)
               / SUM(Tot_Mdcr_Alowd_Amt) FILTER (WHERE NOT is_participating))
            / (SUM(Tot_Sbmtd_Chrg) FILTER (WHERE is_participating)
               / SUM(Tot_Mdcr_Alowd_Amt) FILTER (WHERE is_participating))
       FROM mart.fact_provider_service
+    - null  # 2024 twin: only raw has 2024
 
 - id: q15_lowest_pay_state_99213
   question:
@@ -277,11 +340,16 @@
       WHERE HCPCS_Cd = '99213' AND year = 2023
         AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) LIMIT 1
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE HCPCS_Cd = '99213' AND year = 2024
+        AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) LIMIT 1
   gold_alt:
     - SELECT state_abrvtn FROM mart.fact_provider_service
       WHERE hcpcs_cd = '99213'
         AND state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) / SUM(Tot_Srvcs) LIMIT 1
+    - null  # 2024 twin: only raw has 2024
 
 # --- Day 5: two years, a stale mart, a decoy table ------------------------------------------
 
@@ -542,12 +610,19 @@
         AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 QUALIFY rank() OVER (ORDER BY COUNT(DISTINCT Rndrng_NPI) DESC) <= 5
       ORDER BY providers DESC
+    - SELECT Rndrng_Prvdr_State_Abrvtn AS state, COUNT(DISTINCT Rndrng_NPI) AS providers
+      FROM cms.physician_by_provider_service
+      WHERE Rndrng_Prvdr_Type = 'General Practice' AND year = 2024
+        AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 QUALIFY rank() OVER (ORDER BY COUNT(DISTINCT Rndrng_NPI) DESC) <= 5
+      ORDER BY providers DESC
   gold_alt:
     - SELECT state_abrvtn, COUNT(*) AS providers FROM mart.dim_provider
       WHERE specialty = 'General Practice'
         AND state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 QUALIFY rank() OVER (ORDER BY COUNT(*) DESC) <= 5
       ORDER BY providers DESC
+    - null  # 2024 twin: only raw has 2024
 
 - id: q31_rural_heavy_states
   question:
@@ -657,10 +732,14 @@
     - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
       WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Avg_Mdcr_Stdzd_Amt * Tot_Srvcs) LIMIT 1
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2024 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Avg_Mdcr_Stdzd_Amt * Tot_Srvcs) LIMIT 1
   gold_alt:
     - SELECT state_abrvtn FROM mart.fact_provider_service
       WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) / SUM(Tot_Mdcr_Stdzd_Amt) LIMIT 1
+    - null  # 2024 twin: only raw has 2024
 
 - id: q38_drug_codes_2023
   question:
@@ -763,6 +842,12 @@
     - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
       WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) DESC LIMIT 1
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2024 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC LIMIT 1
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2024 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) DESC LIMIT 1
   gold_alt:
     - SELECT state_abrvtn FROM mart.fact_provider_service
       WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
@@ -770,6 +855,8 @@
     - SELECT state_abrvtn FROM mart.fact_provider_service
       WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) / SUM(Tot_Srvcs) DESC LIMIT 1
+    - null  # 2024 twin: only raw has 2024
+    - null  # 2024 twin: only raw has 2024
 
 - id: q45_top10_specialties_providers
   question:

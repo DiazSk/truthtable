@@ -42,10 +42,13 @@ def verify(qs, con):
             print(f"  -  {q['id']}: unanswerable")
             continue
         for i, (g, a) in enumerate(zip(q["gold"], q["gold_alt"])):
-            gold, alt = run_sql(con, g)[:2], run_sql(con, a)[:2]
+            gold = run_sql(con, g)[:2]
             if not gold[1] or gold[1][0][0] is None:  # two empty/NULL answers would "agree"
                 ok, why = False, "gold is empty or NULL"
+            elif a is None:  # a 2024 twin: no independent path exists, so only sanity-check it
+                ok, why = True, "twin, no independent path"
             else:
+                alt = run_sql(con, a)[:2]
                 ok, why = check(q["type"], [gold], alt, k=q.get("k"), rank_col=q.get("rank_col"))
             bad += not ok
             print(f"{' ok' if ok else 'BAD'} {q['id']}[{i}]: {why} | {len(gold[1])} rows, first {gold[1][0]}")

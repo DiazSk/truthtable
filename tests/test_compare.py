@@ -105,3 +105,18 @@ def test_unanswerable_goes_to_rubric():
 def test_unknown_type_raises():
     with pytest.raises(ValueError):
         check("fuzzy", [G], G)
+
+
+def test_display_rounding_counts_within_half_a_percent():  # Claude rounded 15.5436 to 15.54 on q53
+    gold = (["s"], [(15.543551810873106,)])
+    assert compare(gold, (["t"], [(15.54,)]))[0] and compare(gold, (["t"], [(15.5,)]))[0]
+    assert not compare(gold, (["t"], [(16,)]))[0]                          # rounds right, but 2.9% off
+    assert not compare((["s"], [(0.89197,)]), (["t"], [(0.91,)]))[0]      # not gold rounded
+    assert compare((["s"], [(2251.13,)]), (["t"], [(2251,)]))[0]
+
+
+def test_scalar_answer_is_the_first_row():  # ranked lists with the answer on top (q26, q39, q44)
+    gold = (["s"], [("CA",)])
+    assert compare(gold, (["state", "pay"], [("CA", 12.8), ("FL", 9.7), ("TX", 7.4)]))[0]
+    assert not compare(gold, (["state", "pay"], [("FL", 9.7), ("CA", 12.8)]))[0]
+    assert not compare(gold, (["state"], []))[0]

@@ -9,12 +9,21 @@ from numbers import Number
 REL = 1e-4  # ~4 significant figures
 
 
-def same(a, b):
-    if a is None or b is None:
-        return a is b
-    if isinstance(a, Number) and isinstance(b, Number):
-        return math.isclose(float(a), float(b), rel_tol=REL, abs_tol=1e-9)
-    return str(a).strip().casefold() == str(b).strip().casefold()
+def same(gold, got):
+    """gold first: an agent value rounded for display (15.54 for 15.5436) also matches, when it
+    equals gold rounded to the agent's precision and is within 0.5% of it."""
+    if gold is None or got is None:
+        return gold is got
+    if isinstance(gold, Number) and isinstance(got, Number):
+        g, a = float(gold), float(got)
+        if math.isclose(g, a, rel_tol=REL, abs_tol=1e-9):
+            return True
+        text = repr(a)
+        if "e" in text or not g:
+            return False
+        decimals = len(text.split(".")[1].rstrip("0")) if "." in text else 0
+        return round(g, decimals) == a and abs(a - g) <= 0.005 * abs(g)
+    return str(gold).strip().casefold() == str(got).strip().casefold()
 
 
 def _num(v):
@@ -44,10 +53,10 @@ def _same_values(gc, ac):
 
 
 def _contained(small, big, eq):
-    """Multiset small ⊆ big under eq. O(len(small) * len(big)): only for top-k sized inputs."""
+    """Multiset small ⊆ big under eq(big_item, small_item). O(len(small) * len(big)): top-k sized only."""
     used = [False] * len(big)
     for v in small:
-        i = next((i for i, b in enumerate(big) if not used[i] and eq(v, b)), None)
+        i = next((i for i, b in enumerate(big) if not used[i] and eq(b, v)), None)
         if i is None:
             return False
         used[i] = True
@@ -76,9 +85,10 @@ def compare(gold, got, ordered=False):
     """Exact result-set match, as a multiset unless ordered. Returns (passed, reason)."""
     gcols, grows = gold
     arows = got[1]
-    if len(grows) != len(arows):
-        return False, f"row_count {len(arows)} != {len(grows)}"
-    if len(gcols) == 1 and len(grows) == 1:  # scalar: report the values, not a "missing column"
+    if len(gcols) == 1 and len(grows) == 1 and arows:  # scalar: the answer is the agent's first row
+        # Extra rows are allowed like extra columns: a ranked list with the answer on top is right.
+        # ponytail: a year series or breakdown with the asked value lower down still fails; the
+        # prose answer score (PLAN.md §3.1) is what credits those.
         g = grows[0][0]
         if any(same(g, v) for v in arows[0]):
             return True, "ok"
@@ -86,6 +96,8 @@ def compare(gold, got, ordered=False):
         # ponytail: scalars only; grouped results (per-state totals) get this when classify.py lands.
         ratio = next((float(v) / float(g) for v in arows[0] if _num(v)), None) if _num(g) and g else None
         return False, f"expected {g!r}, got {arows[0]!r}" + (f" ({ratio:.3g}x gold)" if ratio else "")
+    if len(grows) != len(arows):
+        return False, f"row_count {len(arows)} != {len(grows)}"
     proj, missing = _project(gold, got, _same_values)
     if missing is not None:
         return False, f"missing column {missing}"
@@ -112,7 +124,7 @@ def compare_topk(gold, got, k, rank_col):
     if not _contained(proj, grows, _row_same):
         return False, "rows not in gold top-k"
     r = gcols.index(rank_col)
-    ok = all(same(a[r], g[r]) for a, g in zip(proj, grows))
+    ok = all(same(g[r], a[r]) for a, g in zip(proj, grows))
     return ok, "ok" if ok else "wrong order"
 
 
