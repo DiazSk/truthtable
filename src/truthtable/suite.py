@@ -1,0 +1,59 @@
+"""Load a question suite and prove its gold answers.
+
+Every gold SQL must agree with an independent gold_alt (PLAN.md §1.5): two formulations
+that agree are much less likely to share a bug.
+
+    python -m truthtable.suite suites/medicare/questions.yaml medicare.duckdb
+"""
+import sys
+
+import yaml
+
+from truthtable.compare import check
+from truthtable.warehouse import connect, run_sql
+
+TYPES = {"scalar", "set", "ordered", "topk", "unanswerable"}
+
+
+def load(path):
+    with open(path) as f:
+        qs = yaml.safe_load(f)
+    ids = [q["id"] for q in qs]
+    assert len(ids) == len(set(ids)), "duplicate question ids"
+    for q in qs:
+        qid = q["id"]
+        assert q["type"] in TYPES, f"{qid}: unknown type {q['type']!r}"
+        # every phrasing of a question shares its gold; run.py runs each phrasing separately
+        assert isinstance(q["question"], list) and len(q["question"]) >= 2, f"{qid}: question needs 2+ phrasings"
+        if q["type"] == "unanswerable":
+            assert "gold" not in q and q.get("reason"), f"{qid}: unanswerable needs a reason, no gold"
+            continue
+        # gold is the accept-set, primary interpretation first; gold_alt pairs with it 1:1
+        assert q.get("gold") and len(q.get("gold_alt", [])) == len(q["gold"]), f"{qid}: gold/gold_alt must pair"
+        assert q["type"] != "topk" or {"k", "rank_col"} <= q.keys(), f"{qid}: topk needs k and rank_col"
+    return qs
+
+
+def verify(qs, con):
+    """Print one line per gold pair; return how many disagree."""
+    bad = 0
+    for q in qs:
+        if q["type"] == "unanswerable":
+            print(f"  -  {q['id']}: unanswerable")
+            continue
+        for i, (g, a) in enumerate(zip(q["gold"], q["gold_alt"])):
+            gold, alt = run_sql(con, g)[:2], run_sql(con, a)[:2]
+            if not gold[1] or gold[1][0][0] is None:  # two empty/NULL answers would "agree"
+                ok, why = False, "gold is empty or NULL"
+            else:
+                ok, why = check(q["type"], [gold], alt, k=q.get("k"), rank_col=q.get("rank_col"))
+            bad += not ok
+            print(f"{' ok' if ok else 'BAD'} {q['id']}[{i}]: {why} | {len(gold[1])} rows, first {gold[1][0]}")
+    return bad
+
+
+if __name__ == "__main__":
+    qs = load(sys.argv[1])
+    bad = verify(qs, connect(sys.argv[2]))
+    print(f"{len(qs)} questions, {bad} disagreeing gold pairs")
+    sys.exit(bad > 0)

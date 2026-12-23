@@ -1,0 +1,75 @@
+import json
+
+import duckdb
+import pytest
+
+from truthtable import agents
+from truthtable.warehouse import connect
+
+
+@pytest.fixture
+def con(tmp_path):
+    path = str(tmp_path / "w.duckdb")
+    with duckdb.connect(path) as rw:
+        rw.execute("CREATE SCHEMA mart; CREATE TABLE mart.t AS SELECT 42 AS a")
+    c = connect(path)
+    yield c
+    c.close()
+
+
+def _call(name, **args):
+    return {"role": "assistant", "content": "", "tool_calls": [
+        {"id": name, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+
+
+def _script(monkeypatch, replies):
+    seen = []
+
+    def fake_chat(base_url, model, messages, api_key):
+        seen.append([dict(m) for m in messages])
+        return replies.pop(0)
+
+    monkeypatch.setattr(agents, "_chat", fake_chat)
+    return seen
+
+
+def test_tool_results_reach_the_model_and_submit_ends_the_run(con, monkeypatch):
+    seen = _script(monkeypatch, [
+        {"role": "assistant", "content": ""},                               # empty reply: gets nudged
+        _call("run_sql", sql="SELECT a FROM mart.t"),
+        _call("run_sql", sql="SELEC broken"),                                # error goes back, not raised
+        _call("submit_answer", sql="SELECT a FROM mart.t", answer="It is 42."),
+    ])
+    res = agents.run_agent(con, "q?", agents.schema_ddl(con), model="m", base_url="u")
+    assert res["sql"] == "SELECT a FROM mart.t" and res["answer_text"] == "It is 42." and res["steps"] == 4
+    assert "submit_answer" in seen[1][-1]["content"]                     # the nudge
+    assert '"rows": [[42]]' in seen[2][-1]["content"]                    # run_sql output
+    assert '"error": "ParserException' in seen[3][-1]["content"]          # SQL error shown to the model
+    assert "TABLE mart.t (a INTEGER)" in seen[0][0]["content"]            # C0 schema in the system prompt
+
+
+def test_text_reply_is_the_final_answer(con, monkeypatch):  # q06/q21 refusals were nudged 12x before
+    _script(monkeypatch, [{"role": "assistant", "content": "The data has no age column."}])
+    res = agents.run_agent(con, "q?", "", model="m", base_url="u")
+    assert res == {**res, "sql": "", "answer_text": "The data has no age column.", "steps": 1}
+
+
+def test_submit_written_as_text_counts():  # what qwen3 actually sent on q02 and q16
+    msg = {"content": 'submit_answer {"answer": "It is 42.", "sql": "SELECT 42"} trailing'}
+    assert agents.final_answer(msg) == {"sql": "SELECT 42", "answer_text": "It is 42."}
+    assert agents.final_answer({"content": "submit_answer {broken"})["sql"] == ""  # unparseable: plain text
+
+
+def test_rescore_replay_cuts_where_the_loop_now_stops():
+    from truthtable.rescore import replay
+    msgs = [{"role": "system"}, {"role": "user"}, _call("list_tables"), {"role": "tool", "content": "[]"},
+            {"role": "assistant", "content": "No age data."}, {"role": "user", "content": "nudge"},
+            {"role": "assistant", "content": "No age data."}]
+    out = replay({"sql": None, "answer_text": None, "steps": 12, "messages": msgs})
+    assert (out["sql"], out["answer_text"], out["steps"], len(out["messages"])) == ("", "No age data.", 2, 5)
+
+
+def test_never_submitting_is_no_answer(con, monkeypatch):
+    _script(monkeypatch, [_call("list_tables")] * 3)
+    res = agents.run_agent(con, "q?", "", model="m", base_url="u", max_steps=3)
+    assert res["sql"] is None and res["answer_text"] is None and res["steps"] == 3

@@ -1,0 +1,11 @@
+# personal planning doc: not for the public repo
+PLAN.md
+# run outputs and built warehouses
+results/
+*.duckdb
+*.duckdb.wal
+# python
+__pycache__/
+.venv/
+*.egg-info/
+data/

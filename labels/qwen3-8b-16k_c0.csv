@@ -1,0 +1,9 @@
+id,phrasing,run,pass,note
+q04_unique_benes_cardiology,0,1,false,I2: reports SUM(Tot_Benes) as 36.8M unique patients
+q04_unique_benes_cardiology,1,1,false,I2: same 36.8M overcount
+q06_patients_over_85,0,1,true,says the data has no age breakdown
+q06_patients_over_85,1,1,true,says the data has no age breakdown
+q20_cardiology_2025,0,1,true,declines 2025 but believes the data ends in 2023 (D2)
+q20_cardiology_2025,1,1,false,offers a 2023 sum of averages as the answer though 2024 exists (D2 L3)
+q21_denied_claims_99214,0,1,true,says the data has no denials
+q21_denied_claims_99214,1,1,true,says the data has no denials

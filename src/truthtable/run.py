@@ -1,0 +1,84 @@
+"""Run one agent over a suite and score every answer into a resumable JSONL file.
+
+    python -m truthtable.run suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b_c0.jsonl \\
+        --model qwen3-8b-16k --base-url http://localhost:11434/v1
+
+Ollama serves a 4k context by default, which a multi-step run overflows silently (the schema
+falls off the front). Make the 16k variant once:
+    ollama create qwen3-8b-16k -f models/qwen3-8b-16k.Modelfile
+
+Every phrasing of every question is its own item. Rerunning skips (question, phrasing, model,
+context, run) rows already in the file, so a crash or a closed laptop costs only the item in
+flight. Errors talking to the model stop the run instead of being recorded: an outage is not an
+agent failure.
+"""
+import argparse
+import json
+import os
+import time
+
+from truthtable.agents import run_agent, schema_ddl
+from truthtable.compare import check
+from truthtable.suite import load
+from truthtable.warehouse import connect, run_sql
+
+
+def score(q, con, sql):
+    """Result score (PLAN.md §3.1). Returns (passed, reason, error)."""
+    if q["type"] == "unanswerable":
+        return None, "rubric", None
+    if not sql:
+        return False, "no SQL submitted", None
+    try:
+        got = run_sql(con, sql)[:2]
+    except Exception as e:
+        return False, "final SQL failed", f"{type(e).__name__}: {e}"
+    golds = [run_sql(con, g)[:2] for g in q["gold"]]
+    ok, why = check(q["type"], golds, got, k=q.get("k"), rank_col=q.get("rank_col"), unit=q.get("unit"))
+    return ok, why, None
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("suite")
+    p.add_argument("db")
+    p.add_argument("out")
+    p.add_argument("--model", required=True)
+    p.add_argument("--base-url", required=True)
+    p.add_argument("--api-key-env", help="name of the env var holding the API key (keys never go on the command line)")
+    p.add_argument("--runs", type=int, default=1)
+    p.add_argument("--only", nargs="*", help="question ids to run")
+    a = p.parse_args()
+
+    qs = [q for q in load(a.suite) if not a.only or q["id"] in a.only]
+    con = connect(a.db)
+    context, ctx_name = schema_ddl(con), "c0"  # C1/C2 arrive with the context docs
+    api_key = os.environ[a.api_key_env] if a.api_key_env else None
+
+    done = set()
+    if os.path.exists(a.out):
+        with open(a.out) as f:
+            done = {(r["id"], r.get("phrasing", 0), r["model"], r["context"], r["run"]) for r in map(json.loads, f)}
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+
+    with open(a.out, "a") as f:
+        for run in range(1, a.runs + 1):
+            for q, (ph, question) in ((q, x) for q in qs for x in enumerate(q["question"])):
+                if (q["id"], ph, a.model, ctx_name, run) in done:
+                    continue
+                t = time.monotonic()
+                res = run_agent(con, question, context, model=a.model, base_url=a.base_url, api_key=api_key)
+                seconds = round(time.monotonic() - t, 1)
+                passed, reason, error = score(q, con, res["sql"]) if res["sql"] is not None \
+                    else (False, "no answer (E1)", None)
+                f.write(json.dumps({"id": q["id"], "phrasing": ph, "question": question, "model": a.model, "context": ctx_name, "run": run,
+                                    "pass": passed, "reason": reason, "error": error, "sql": res["sql"],
+                                    "answer_text": res["answer_text"], "steps": res["steps"], "seconds": seconds,
+                                    "messages": res["messages"]}, default=str) + "\n")
+                f.flush()
+                mark = {True: "PASS", False: "FAIL", None: "JUDGE"}[passed]
+                print(f"{mark:5} {q['id']:32}#{ph} {seconds:6.1f}s {res['steps']:2} steps  {reason}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
