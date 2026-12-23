@@ -78,6 +78,7 @@ uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duck
 | L1 | Bad join, including fan-out | I2 | Confident answer to an unanswerable question |
 | L2 | Wrong filter | I3 | Declined a question the data can answer |
 | L3 | Wrong metric definition (e.g. averaging averages) | P1 | Right result, misreported in the prose |
+| E3 | Answer in prose with no SQL to verify | | |
 
 Hand labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note`).
 

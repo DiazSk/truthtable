@@ -58,6 +58,8 @@ def test_submit_written_as_text_counts():  # what qwen3 actually sent on q02 and
     msg = {"content": 'submit_answer {"answer": "It is 42.", "sql": "SELECT 42"} trailing'}
     assert agents.final_answer(msg) == {"sql": "SELECT 42", "answer_text": "It is 42."}
     assert agents.final_answer({"content": "submit_answer {broken"})["sql"] == ""  # unparseable: plain text
+    msg = {"content": "It is 1,071,520.\n```sql\nSELECT 1\n```\nor finally:\n```SQL\nSELECT COUNT(*) FROM t\n```"}
+    assert agents.final_answer(msg)["sql"] == "SELECT COUNT(*) FROM t"  # last sql block in prose (qwen3 on q19)
 
 
 def test_rescore_replay_cuts_where_the_loop_now_stops():

@@ -4,6 +4,7 @@ Speaks the OpenAI chat-completions protocol over stdlib HTTP. Ollama (/v1), Gemi
 hosts serve it, so one loop covers every model with no SDK.
 """
 import json
+import re
 import urllib.request
 
 from truthtable.warehouse import run_sql
@@ -92,7 +93,8 @@ def final_answer(msg):
                 return {"sql": args.get("sql") or "", "answer_text": args.get("answer") or ""}
         except json.JSONDecodeError:
             pass
-    return {"sql": "", "answer_text": text} if text else None
+    blocks = re.findall(r"```sql\s*(.*?)```", text, re.S | re.I)  # SQL shown in the prose is its receipt
+    return {"sql": blocks[-1].strip() if blocks else "", "answer_text": text} if text else None
 
 
 def run_agent(con, question, context, *, model, base_url, api_key=None, max_steps=12):
