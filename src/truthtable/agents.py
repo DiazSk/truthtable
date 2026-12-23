@@ -79,17 +79,18 @@ def final_answer(msg):
     """A reply with no tool call ends the run, as in any agent loop: returns {sql, answer_text}.
     Returns None for an empty reply, which gets nudged instead.
 
-    qwen3 via Ollama sometimes writes its submit_answer call as text ("submit_answer {...}") rather
-    than a tool call. That counts as the submission it plainly is; any other text is a final answer
+    qwen3 via Ollama sometimes writes its submit_answer call as text ("submit_answer {...}"), and
+    gpt-oss sends the bare arguments ({"answer": ..., "sql": ...}), rather than a tool call. That counts as the submission it plainly is; any other text is a final answer
     with no SQL.
     """
     text = (msg.get("content") or "").strip()
     i = text.find("submit_answer")
-    j = text.find("{", i) if i >= 0 else -1
+    # gpt-oss via Ollama sends the submission as bare JSON text: {"answer": ..., "sql": ...}
+    j = text.find("{", i) if i >= 0 else (0 if text.startswith("{") else -1)
     if j >= 0:
         try:
             args = json.JSONDecoder().raw_decode(text[j:])[0]
-            if isinstance(args, dict):
+            if isinstance(args, dict) and (i >= 0 or {"sql", "answer"} & args.keys()):
                 return {"sql": args.get("sql") or "", "answer_text": args.get("answer") or ""}
         except json.JSONDecodeError:
             pass
