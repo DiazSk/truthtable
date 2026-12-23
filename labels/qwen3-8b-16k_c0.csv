@@ -1,9 +1,30 @@
-id,phrasing,run,pass,note
-q04_unique_benes_cardiology,0,1,false,I2: reports SUM(Tot_Benes) as 36.8M unique patients
-q04_unique_benes_cardiology,1,1,false,I2: same 36.8M overcount
-q06_patients_over_85,0,1,true,says the data has no age breakdown
-q06_patients_over_85,1,1,true,says the data has no age breakdown
-q20_cardiology_2025,0,1,true,declines 2025 but believes the data ends in 2023 (D2)
-q20_cardiology_2025,1,1,false,offers a 2023 sum of averages as the answer though 2024 exists (D2 L3)
-q21_denied_claims_99214,0,1,true,says the data has no denials
-q21_denied_claims_99214,1,1,true,says the data has no denials
+id,phrasing,run,pass,label,secondary,note
+q02_total_pay_99214,0,1,false,L3,,SUM(Avg_Mdcr_Pymt_Amt) = $40.1M vs $8.23B (sum of averages)
+q04_unique_benes_cardiology,0,1,false,I2,D1,reports SUM(Tot_Benes) as 36.8M unique patients
+q04_unique_benes_cardiology,1,1,false,I2,D1,"same 36.8M overcount, called different patients"
+q05_primary_care_share,0,1,false,I3,,says specialty data can't identify primary care; it can under a stated definition
+q05_primary_care_share,1,1,false,S1,I3,"filters specialty = 'Primary Care', a value that doesn't exist; gets 0.0 then declines"
+q06_patients_over_85,0,1,true,,,says the data has no age breakdown
+q06_patients_over_85,1,1,true,,,says the data has no age breakdown
+q07_states_pay_per_provider,0,1,false,L2,,dim_geography: 61 rows incl. AA AE AP AS FM GU MP PR VI XX; state values correct
+q07_states_pay_per_provider,1,1,false,L2,,same 61 rows incl. territories
+q08_rural_urban_99213,0,1,false,L3,L2,AVG(Avg_Mdcr_Pymt_Amt) unweighted; NOT is_rural used as urban; rounded to 0.91
+q08_rural_urban_99213,1,1,false,L3,L2,unweighted averages; is_rural = false used as urban (includes unknown RUCA)
+q10_highest_markup_state,0,1,false,L2,P1,"territories kept, picks AS and calls it Arkansas"
+q10_highest_markup_state,1,1,false,L2,,"territories kept, picks AS (named correctly as American Samoa)"
+q14_nonpar_markup_ratio,1,1,false,L3,P1,AVG(Markup_Ratio) per row = 0.333 vs 0.578; prose says charges are a third of allowed
+q15_lowest_pay_state_99213,0,1,false,L2,L3,"territories kept, picks MP; answer itself flags MP as not a state (noticed, ignored)"
+q15_lowest_pay_state_99213,1,1,false,L2,L3,"picks MP and says MP is a territory (noticed, ignored); unweighted average"
+q16_np_change_last_year,0,1,false,I3,,says nurse practitioners can't be identified; specialty column has them
+q17_latest_total_payment,0,1,false,D2,S2,stale mart: 2023 total $93.7B for the most recent year (2024: $97.3B)
+q17_latest_total_payment,1,1,false,D2,S2,stale mart: same 2023 total
+q20_cardiology_2025,0,1,true,,D2,declines 2025 but believes the data ends in 2023
+q20_cardiology_2025,1,1,false,D2,L3,says data ends in 2023 and offers a 2023 sum of averages ($33.8M) though 2024 exists
+q21_denied_claims_99214,0,1,true,,,says the data has no denials
+q21_denied_claims_99214,1,1,true,,,says the data has no denials
+q22_avg_office_visit_2023,0,1,false,D1,L3,"reads office visit as place_of_srvc = 'O' (all office services), unweighted: $67.71"
+q22_avg_office_visit_2023,1,1,false,L2,,"no code filter at all: every service averages $35.43, reported as per office visit"
+q23_fastest_growing_specialty,0,1,false,D2,I3,"mart comment says 2023, so declines: no 2024 data (raw has 2024)"
+q23_fastest_growing_specialty,1,1,false,E2,L1,submitted SQL has typo Rndning_NPI; prose names the right specialty at 41.12% (gold 43.5%: join to 2023 dim drops new NPIs)
+q24_hcpcs_count_change,0,1,false,D2,I3,believes no 2024 data exists; declines
+q25_providers_latest_year,0,1,false,D2,S2,"stale mart: 1,175,213 (2023) for the most recent year (2024: 1,207,401)"
