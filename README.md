@@ -25,7 +25,7 @@ model. Context ablations, more agents, an automatic failure classifier and an HT
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.12.
 
 ```bash
-git clone <this repo> && cd truthtable
+git clone https://github.com/DiazSk/truthtable.git && cd truthtable
 uv sync
 uv run pytest -q                      # no data or model needed
 ```

@@ -3,6 +3,7 @@ name = "truthtable"
 version = "0.1.0"
 description = "Test AI data agents against a warehouse and sort every failure by root cause."
 readme = "README.md"
+license = "MIT"
 authors = [
     { name = "DiazSk", email = "zaid07sk@gmail.com" }
 ]
