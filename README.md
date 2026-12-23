@@ -99,4 +99,6 @@ Hand labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, 
 ## Data
 
 CMS [Medicare Physician & Other Practitioners - by Provider and Service](https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service),
-public data. Questions stay at the aggregate level; none single out a provider.
+public data. CMS data is a work of the U.S. federal government and in the public domain; this project
+is independent and not affiliated with or endorsed by CMS. The MIT license covers this repository's
+code and documents, not the dataset. Questions stay at the aggregate level; none single out a provider.
