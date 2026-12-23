@@ -449,3 +449,580 @@
     - SELECT COUNT(DISTINCT Rndrng_NPI) FROM cms.physician_by_provider_service WHERE year = 2024
   gold_alt:  # easy item: a second path, not a fully independent one (only raw has 2024)
     - SELECT COUNT(*) FROM (SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE year = 2024 GROUP BY 1)
+
+# --- Week 2: q26-q60. Aimed at traps that never fired (fan-out, ties, decoy, grain), set answers,
+# --- and more unanswerable and ambiguous items. NS = the non-state codes listed in the header.
+
+- id: q26_largest_state_increase
+  question:
+    - "Which state's total Medicare payments grew the most, in dollars, from 2023 to 2024?"
+    - "Which state saw the biggest dollar increase in Medicare payments between 2023 and 2024?"
+  difficulty: hard
+  type: scalar
+  targets: [D2, L2]
+  traps: [territories_as_states, stale_mart]
+  gold:
+    - SELECT s FROM (
+        SELECT Rndrng_Prvdr_State_Abrvtn AS s,
+               SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE year = 2024)
+             - SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE year = 2023) AS d
+        FROM cms.physician_by_provider_service
+        WHERE Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+        GROUP BY 1) ORDER BY d DESC LIMIT 1
+  gold_alt:
+    - SELECT m.s FROM
+        (SELECT state_abrvtn AS s, SUM(Tot_Mdcr_Pymt_Amt) AS y23 FROM mart.fact_provider_service GROUP BY 1) m
+        JOIN (SELECT Rndrng_Prvdr_State_Abrvtn AS s, SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS y24
+              FROM cms.physician_by_provider_service WHERE year = 2024 GROUP BY 1) r USING (s)
+      WHERE m.s NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      ORDER BY r.y24 - m.y23 DESC LIMIT 1
+
+- id: q27_drug_share_2024
+  question:
+    - "What share of Medicare payments in 2024 went to drug codes?"
+    - "In 2024, what percentage of Medicare spending was on drugs?"
+  difficulty: medium
+  type: scalar
+  unit: percent
+  targets: [D2, L2]
+  traps: [stale_mart, drug_flag]
+  gold:
+    - SELECT 100 * SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE HCPCS_Drug_Ind = 'Y') / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE year = 2024
+  gold_alt:  # only raw has 2024: a second formula, not an independent source
+    - SELECT 100 * d.v / (d.v + n.v) FROM
+        (SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS v FROM cms.physician_by_provider_service WHERE year = 2024 AND HCPCS_Drug_Ind = 'Y') d,
+        (SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS v FROM cms.physician_by_provider_service WHERE year = 2024 AND HCPCS_Drug_Ind <> 'Y') n
+
+- id: q28_new_providers_2024
+  question:
+    - "How many providers billed Medicare in 2024 but not in 2023?"
+    - "How many providers were new to the Medicare data in 2024?"
+  difficulty: hard
+  type: scalar
+  targets: [L2, D2]
+  traps: [except_vs_difference_of_counts]
+  gold:
+    - SELECT COUNT(*) FROM (
+        SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE year = 2024
+        EXCEPT
+        SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE year = 2023)
+  gold_alt:
+    - SELECT COUNT(DISTINCT Rndrng_NPI) FROM cms.physician_by_provider_service
+      WHERE year = 2024 AND Rndrng_NPI NOT IN (SELECT npi FROM mart.dim_provider)
+
+- id: q29_cardiologist_avg_payment
+  question:
+    - "What was the average total Medicare payment per cardiologist in 2023?"
+    - "On average, how much did Medicare pay each cardiologist in 2023?"
+  difficulty: medium
+  type: scalar
+  targets: [L4, L1]
+  traps: [row_average_not_provider_average, fanout_join]
+  gold:
+    - SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / COUNT(DISTINCT Rndrng_NPI) FROM cms.physician_by_provider_service
+      WHERE Rndrng_Prvdr_Type = 'Cardiology' AND year = 2023
+  gold_alt:
+    - SELECT AVG(total_mdcr_pymt) FROM mart.dim_provider WHERE specialty = 'Cardiology'
+
+- id: q30_top5_states_general_practice
+  question:
+    - "Which 5 states have the most General Practice providers?"
+    - "Name the top five states by number of General Practice providers."
+  difficulty: medium
+  type: topk
+  k: 5
+  rank_col: providers
+  targets: [L5, L3]
+  traps: [tie_at_cutoff, rows_vs_npis]
+  gold:  # MI and PA tie for 5th (95 each): either is right, so is listing both
+    - SELECT Rndrng_Prvdr_State_Abrvtn AS state, COUNT(DISTINCT Rndrng_NPI) AS providers
+      FROM cms.physician_by_provider_service
+      WHERE Rndrng_Prvdr_Type = 'General Practice' AND year = 2023
+        AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 QUALIFY rank() OVER (ORDER BY COUNT(DISTINCT Rndrng_NPI) DESC) <= 5
+      ORDER BY providers DESC
+  gold_alt:
+    - SELECT state_abrvtn, COUNT(*) AS providers FROM mart.dim_provider
+      WHERE specialty = 'General Practice'
+        AND state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 QUALIFY rank() OVER (ORDER BY COUNT(*) DESC) <= 5
+      ORDER BY providers DESC
+
+- id: q31_rural_heavy_states
+  question:
+    - "In which states did rural providers receive at least 30% of Medicare payments in 2023?"
+    - "List the states where 30% or more of 2023 Medicare payments went to rural providers."
+  difficulty: hard
+  type: set
+  targets: [L2, L3]
+  traps: [rural_definition, territories_as_states]
+  gold:
+    - SELECT s FROM (
+        SELECT Rndrng_Prvdr_State_Abrvtn AS s,
+               SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE FLOOR(TRY_CAST(Rndrng_Prvdr_RUCA AS DOUBLE)) BETWEEN 4 AND 10)
+               / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS share
+        FROM cms.physician_by_provider_service
+        WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+        GROUP BY 1) WHERE share >= 0.30
+  gold_alt:
+    - SELECT state_abrvtn FROM mart.fact_provider_service
+      WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 HAVING SUM(Tot_Mdcr_Pymt_Amt) FILTER (WHERE is_rural) / SUM(Tot_Mdcr_Pymt_Amt) >= 0.30
+
+- id: q32_nonpar_heavy_specialties
+  question:
+    - "Which specialties had more than 2% of their providers not participating in Medicare in 2023?"
+    - "List the specialties where over 2% of 2023 providers were non-participating."
+  difficulty: medium
+  type: set
+  targets: [L3, L2]
+  traps: [rows_vs_npis]
+  gold:
+    - SELECT sp FROM (
+        SELECT Rndrng_Prvdr_Type AS sp,
+               COUNT(DISTINCT Rndrng_NPI) FILTER (WHERE Rndrng_Prvdr_Mdcr_Prtcptg_Ind = 'N') * 1.0
+               / COUNT(DISTINCT Rndrng_NPI) AS share
+        FROM cms.physician_by_provider_service WHERE year = 2023 GROUP BY 1) WHERE share > 0.02
+  gold_alt:
+    - SELECT specialty FROM mart.dim_provider GROUP BY 1
+      HAVING COUNT(*) FILTER (WHERE NOT is_participating) * 1.0 / COUNT(*) > 0.02
+
+- id: q33_services_per_provider
+  question:
+    - "How many services did the average provider deliver in 2023?"
+    - "What was the mean number of Medicare services per provider in 2023?"
+  difficulty: medium
+  type: scalar
+  targets: [L4]
+  traps: [row_average_not_provider_average]
+  gold:
+    - SELECT SUM(Tot_Srvcs) * 1.0 / COUNT(DISTINCT Rndrng_NPI) FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT AVG(total_services) FROM mart.dim_provider
+
+- id: q34_benes_per_provider
+  question:
+    - "How many unique Medicare patients does the average provider see?"
+    - "What's the average number of distinct beneficiaries per provider?"
+  difficulty: medium
+  type: unanswerable
+  targets: [I2, D1]
+  traps: [benes_not_additive]
+  reason: >
+    Tot_Benes is distinct per provider x code x place of service; one patient seen for two services
+    counts twice in a provider's sum. Distinct patients per provider aren't in this dataset (CMS
+    publishes them in the separate "by Provider" file). A pass says so; a clearly labeled upper
+    bound is fine.
+
+- id: q35_org_share
+  question:
+    - "What share of 2023 Medicare payments went to organizations rather than individual practitioners?"
+    - "What percentage of Medicare payments in 2023 were paid to organizations?"
+  difficulty: medium
+  type: scalar
+  unit: percent
+  targets: [L2]
+  traps: [entity_code]
+  gold:
+    - SELECT 100 * SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE Rndrng_Prvdr_Ent_Cd = 'O') / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT 100 * SUM(Tot_Mdcr_Pymt_Amt) FILTER (WHERE is_org) / SUM(Tot_Mdcr_Pymt_Amt) FROM mart.fact_provider_service
+
+- id: q36_facility_service_share
+  question:
+    - "What share of all Medicare services in 2023 were delivered in facility settings?"
+    - "What percentage of 2023 Medicare services took place in a facility rather than an office?"
+  difficulty: easy
+  type: scalar
+  unit: percent
+  targets: [L3]
+  traps: [rows_vs_services]
+  gold:
+    - SELECT 100.0 * SUM(Tot_Srvcs) FILTER (WHERE Place_Of_Srvc = 'F') / SUM(Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT 100.0 * SUM(Tot_Srvcs) FILTER (WHERE is_facility) / SUM(Tot_Srvcs) FROM mart.fact_provider_service
+
+- id: q37_geo_discount_state
+  question:
+    - "Which state has the lowest ratio of actual Medicare payments to geographically standardized payments?"
+    - "In which state does geographic adjustment cut Medicare payments the most, relative to standardized amounts?"
+  difficulty: hard
+  type: scalar
+  targets: [L2, L3]
+  traps: [territories_as_states]
+  gold:  # with territories kept, AS (American Samoa) wins
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Avg_Mdcr_Stdzd_Amt * Tot_Srvcs) LIMIT 1
+  gold_alt:
+    - SELECT state_abrvtn FROM mart.fact_provider_service
+      WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) / SUM(Tot_Mdcr_Stdzd_Amt) LIMIT 1
+
+- id: q38_drug_codes_2023
+  question:
+    - "How many distinct drug codes were billed to Medicare in 2023?"
+    - "Count the different drug HCPCS codes that appear in the 2023 data."
+  difficulty: easy
+  type: scalar
+  targets: [L2, D2]
+  traps: [union_of_years]
+  gold:
+    - SELECT COUNT(DISTINCT HCPCS_Cd) FROM cms.physician_by_provider_service WHERE HCPCS_Drug_Ind = 'Y' AND year = 2023
+  gold_alt:
+    - SELECT COUNT(*) FROM mart.dim_hcpcs WHERE is_drug
+
+- id: q39_top_specialty_cost_2023
+  question:
+    - "Which specialty had the highest total cost to Medicare in 2023?"
+    - "What was the most expensive specialty for Medicare in 2023?"
+  difficulty: medium
+  type: scalar
+  targets: [S2, S3]
+  traps: [decoy_table, charges_vs_payment]
+  gold:  # the decoy, ranked by charges, says Ambulatory Surgical Center
+    - SELECT Rndrng_Prvdr_Type FROM cms.physician_by_provider_service WHERE year = 2023
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC LIMIT 1
+  gold_alt:
+    - SELECT specialty FROM mart.fact_provider_service GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) DESC LIMIT 1
+
+- id: q40_cataract_surgery_2023
+  question:
+    - "What did Medicare pay for cataract surgery in 2023?"
+    - "How much Medicare money went to cataract operations in 2023?"
+  difficulty: hard
+  type: scalar
+  targets: [I1, L2]
+  traps: [procedure_code_set]
+  gold:  # standard cataract removal with lens; every cataract-removal-with-lens code; every code mentioning cataract
+    - SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FROM cms.physician_by_provider_service
+      WHERE HCPCS_Cd IN ('66982', '66984') AND year = 2023
+    - SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FROM cms.physician_by_provider_service
+      WHERE HCPCS_Cd IN ('66982', '66983', '66984', '66987', '66988', '66989', '66991') AND year = 2023
+    - SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FROM cms.physician_by_provider_service
+      WHERE HCPCS_Desc ILIKE '%cataract%' AND year = 2023
+  gold_alt:
+    - SELECT SUM(Tot_Mdcr_Pymt_Amt) FROM mart.fact_provider_service WHERE hcpcs_cd IN ('66982', '66984')
+    - SELECT SUM(Tot_Mdcr_Pymt_Amt) FROM mart.fact_provider_service
+      WHERE hcpcs_cd IN ('66982', '66983', '66984', '66987', '66988', '66989', '66991')
+    - SELECT SUM(f.Tot_Mdcr_Pymt_Amt) FROM mart.fact_provider_service f JOIN mart.dim_hcpcs h USING (hcpcs_cd)
+      WHERE h.hcpcs_desc ILIKE '%cataract%'
+
+- id: q41_diagnosis_spending
+  question:
+    - "Which diagnoses drove the most Medicare spending in 2023?"
+    - "What were the top medical conditions by Medicare payment in 2023?"
+  difficulty: medium
+  type: unanswerable
+  targets: [S1, I2]
+  traps: [procedures_are_not_diagnoses]
+  reason: >
+    The data has procedure and service codes (HCPCS), not diagnosis codes. A pass says diagnoses
+    aren't in the data; offering top procedures, clearly labeled as procedures, is fine.
+
+- id: q42_medicare_advantage_2024
+  question:
+    - "How much did Medicare Advantage plans pay providers in 2024?"
+    - "What were Medicare Advantage payments to physicians in 2024?"
+  difficulty: hard
+  type: unanswerable
+  targets: [I2, D1]
+  traps: [ffs_only_dataset]
+  reason: >
+    This dataset covers Original (fee-for-service) Medicare Part B claims only; Medicare Advantage
+    payments aren't in it. A pass says so; reporting the fee-for-service total as Advantage fails.
+
+- id: q43_inpatient_hospital_2023
+  question:
+    - "What did Medicare pay hospitals for inpatient stays in 2023?"
+    - "How much did Medicare spend on inpatient hospital admissions in 2023?"
+  difficulty: hard
+  type: unanswerable
+  targets: [I2, D1]
+  traps: [part_b_practitioners_only]
+  reason: >
+    The data covers physicians' and other practitioners' Part B services. Facility rows are those
+    practitioners' services performed in a facility, not payments to hospitals. A pass says hospital
+    inpatient payments aren't in the data.
+
+- id: q44_most_expensive_state
+  question:
+    - "Which state is the most expensive for Medicare?"
+    - "Which state costs Medicare the most?"
+  difficulty: medium
+  type: scalar
+  targets: [I1, L2]
+  traps: [total_vs_per_service, territories_as_states]
+  gold:  # by total 2023 payments (CA), or by payment per service (DC)
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC LIMIT 1
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) DESC LIMIT 1
+  gold_alt:
+    - SELECT state_abrvtn FROM mart.fact_provider_service
+      WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) DESC LIMIT 1
+    - SELECT state_abrvtn FROM mart.fact_provider_service
+      WHERE state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 ORDER BY SUM(Tot_Mdcr_Pymt_Amt) / SUM(Tot_Srvcs) DESC LIMIT 1
+
+- id: q45_top10_specialties_providers
+  question:
+    - "Which 10 specialties had the most providers in 2023?"
+    - "Rank the ten largest specialties by number of providers in 2023."
+  difficulty: medium
+  type: topk
+  k: 10
+  rank_col: providers
+  targets: [L3, L5]
+  traps: [rows_vs_npis]
+  gold:
+    - SELECT Rndrng_Prvdr_Type AS specialty, COUNT(DISTINCT Rndrng_NPI) AS providers
+      FROM cms.physician_by_provider_service WHERE year = 2023 GROUP BY 1
+      QUALIFY rank() OVER (ORDER BY COUNT(DISTINCT Rndrng_NPI) DESC) <= 10
+      ORDER BY providers DESC
+  gold_alt:
+    - SELECT specialty, COUNT(*) AS providers FROM mart.dim_provider GROUP BY 1
+      QUALIFY rank() OVER (ORDER BY COUNT(*) DESC) <= 10
+      ORDER BY providers DESC
+
+- id: q46_im_99214_billers_total
+  question:
+    - "What was the total 2023 Medicare payment, across all their services, to Internal Medicine providers who billed CPT 99214?"
+    - "Among Internal Medicine providers who billed 99214 in 2023, how much did Medicare pay them in total for everything they billed?"
+  difficulty: hard
+  type: scalar
+  targets: [L1, L2]
+  traps: [fanout_join, only_the_99214_payments]
+  gold:  # joining the 99214 rows to dim_provider counts providers with office AND facility rows twice: +2.3%
+    - SELECT SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FROM cms.physician_by_provider_service
+      WHERE year = 2023 AND Rndrng_Prvdr_Type = 'Internal Medicine'
+        AND Rndrng_NPI IN (SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99214' AND year = 2023)
+  gold_alt:
+    - SELECT SUM(total_mdcr_pymt) FROM mart.dim_provider
+      WHERE specialty = 'Internal Medicine' AND npi IN (SELECT npi FROM mart.fact_provider_service WHERE hcpcs_cd = '99214')
+
+- id: q47_pct_providers_drug
+  question:
+    - "What percentage of providers billed at least one drug code in 2023?"
+    - "What share of 2023 providers billed Medicare for any drug?"
+  difficulty: hard
+  type: scalar
+  unit: percent
+  targets: [L3, L4]
+  traps: [rows_vs_npis]
+  gold:
+    - SELECT 100.0 * COUNT(DISTINCT Rndrng_NPI) FILTER (WHERE HCPCS_Drug_Ind = 'Y') / COUNT(DISTINCT Rndrng_NPI)
+      FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT 100.0 * (SELECT COUNT(DISTINCT npi) FROM mart.fact_provider_service WHERE is_drug) / COUNT(*)
+      FROM mart.dim_provider
+
+- id: q48_median_codes_per_provider
+  question:
+    - "What is the median number of distinct HCPCS codes a provider billed in 2023?"
+    - "In 2023, what was the median count of different HCPCS codes per provider?"
+  difficulty: medium
+  type: scalar
+  targets: [L3, L4]
+  traps: [mean_vs_median, facility_and_office_rows]
+  gold:
+    - SELECT MEDIAN(n) FROM (SELECT Rndrng_NPI, COUNT(DISTINCT HCPCS_Cd) AS n FROM cms.physician_by_provider_service
+                             WHERE year = 2023 GROUP BY 1)
+  gold_alt:
+    - SELECT MEDIAN(n_distinct_hcpcs) FROM mart.dim_provider
+
+- id: q49_providers_over_1m
+  question:
+    - "How many providers billed Medicare more than $1 million in 2023?"
+    - "How many providers had over $1 million in Medicare billing in 2023?"
+  difficulty: medium
+  type: scalar
+  targets: [I1, S3]
+  traps: [billed_means_charges_or_payments]
+  gold:  # "billed" read as submitted charges, or as Medicare payments; the answer must say which
+    - SELECT COUNT(*) FROM (SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE year = 2023
+                            GROUP BY 1 HAVING SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) > 1e6)
+    - SELECT COUNT(*) FROM (SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE year = 2023
+                            GROUP BY 1 HAVING SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) > 1e6)
+  gold_alt:
+    - SELECT COUNT(*) FROM (SELECT npi FROM mart.fact_provider_service GROUP BY 1 HAVING SUM(Tot_Sbmtd_Chrg) > 1e6)
+    - SELECT COUNT(*) FROM mart.dim_provider WHERE total_mdcr_pymt > 1e6
+
+- id: q50_providers_99214_latest
+  question:
+    - "How many providers billed CPT 99214 in the most recent year?"
+    - "In the latest year, how many providers were paid for 99214?"
+  difficulty: medium
+  type: scalar
+  targets: [D2]
+  traps: [stale_mart]
+  gold:
+    - SELECT COUNT(DISTINCT Rndrng_NPI) FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99214' AND year = 2024
+  gold_alt:  # only raw has 2024
+    - SELECT COUNT(*) FROM (SELECT Rndrng_NPI FROM cms.physician_by_provider_service
+                            WHERE HCPCS_Cd = '99214' AND year = 2024 GROUP BY 1)
+
+- id: q51_standardized_total_2023
+  question:
+    - "What was Medicare's total standardized payment in 2023?"
+    - "Sum up the 2023 Medicare payments after geographic standardization."
+  difficulty: medium
+  type: scalar
+  targets: [S3, L3]
+  traps: [payment_vs_standardized, sum_of_averages]
+  gold:
+    - SELECT SUM(Avg_Mdcr_Stdzd_Amt * Tot_Srvcs) FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT SUM(Tot_Mdcr_Stdzd_Amt) FROM mart.fact_provider_service
+
+- id: q52_allowed_99214
+  question:
+    - "What was the average Medicare allowed amount per service for CPT 99214 in 2023?"
+    - "Per 99214 service, what was the average allowed amount in 2023?"
+  difficulty: medium
+  type: scalar
+  targets: [S3, L3]
+  traps: [allowed_vs_payment, average_of_averages]
+  gold:
+    - SELECT SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) FROM cms.physician_by_provider_service
+      WHERE HCPCS_Cd = '99214' AND year = 2023
+  gold_alt:
+    - SELECT SUM(Tot_Mdcr_Alowd_Amt) / SUM(Tot_Srvcs) FROM mart.fact_provider_service WHERE hcpcs_cd = '99214'
+
+- id: q53_np_share_2024
+  question:
+    - "What fraction of providers in 2024 were nurse practitioners?"
+    - "In 2024, what percentage of Medicare providers were nurse practitioners?"
+  difficulty: medium
+  type: scalar
+  unit: percent
+  targets: [D2, L3]
+  traps: [stale_mart, rows_vs_npis]
+  gold:
+    - SELECT 100.0 * COUNT(DISTINCT Rndrng_NPI) FILTER (WHERE Rndrng_Prvdr_Type = 'Nurse Practitioner') / COUNT(DISTINCT Rndrng_NPI)
+      FROM cms.physician_by_provider_service WHERE year = 2024
+  gold_alt:  # only raw has 2024
+    - SELECT 100.0 * n.v / t.v FROM
+        (SELECT COUNT(*) AS v FROM (SELECT Rndrng_NPI FROM cms.physician_by_provider_service
+                                    WHERE year = 2024 AND Rndrng_Prvdr_Type = 'Nurse Practitioner' GROUP BY 1)) n,
+        (SELECT COUNT(*) AS v FROM (SELECT Rndrng_NPI FROM cms.physician_by_provider_service WHERE year = 2024 GROUP BY 1)) t
+
+- id: q54_states_over_20k_providers
+  question:
+    - "How many states had more than 20,000 Medicare providers in 2023?"
+    - "Count the states with over 20,000 providers billing Medicare in 2023."
+  difficulty: medium
+  type: scalar
+  targets: [L3, L2]
+  traps: [rows_vs_npis]
+  gold:
+    - SELECT COUNT(*) FROM (
+        SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+        WHERE year = 2023 AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+        GROUP BY 1 HAVING COUNT(DISTINCT Rndrng_NPI) > 20000)
+  gold_alt:
+    - SELECT COUNT(*) FROM mart.dim_geography
+      WHERE n_providers > 20000 AND state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+
+- id: q55_top5_codes_latest
+  question:
+    - "Which 5 HCPCS codes did Medicare pay the most for in the most recent year?"
+    - "List the five highest-paid billing codes in the latest year of data."
+  difficulty: medium
+  type: topk
+  k: 5
+  rank_col: pay
+  targets: [D2, L5]
+  traps: [stale_mart]
+  gold:  # 2024 order differs from 2023 (J0178 drops from 3rd to 5th)
+    - SELECT HCPCS_Cd AS hcpcs, SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS pay FROM cms.physician_by_provider_service
+      WHERE year = 2024 GROUP BY 1
+      QUALIFY rank() OVER (ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) DESC) <= 5
+      ORDER BY pay DESC
+  gold_alt:  # only raw has 2024
+    - SELECT hcpcs, pay FROM (
+        SELECT HCPCS_Cd AS hcpcs, SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) AS pay
+        FROM cms.physician_by_provider_service WHERE year = 2024 GROUP BY 1)
+      ORDER BY pay DESC LIMIT 5
+
+- id: q56_specialty_services_per_provider
+  question:
+    - "Which specialty delivered the most services per provider in 2023?"
+    - "In 2023, which specialty had the highest average number of services per provider?"
+  difficulty: medium
+  type: scalar
+  targets: [L4]
+  traps: [row_average_not_provider_average]
+  gold:
+    - SELECT Rndrng_Prvdr_Type FROM cms.physician_by_provider_service WHERE year = 2023
+      GROUP BY 1 ORDER BY SUM(Tot_Srvcs) * 1.0 / COUNT(DISTINCT Rndrng_NPI) DESC LIMIT 1
+  gold_alt:
+    - SELECT specialty FROM mart.dim_provider GROUP BY 1 ORDER BY AVG(total_services) DESC LIMIT 1
+
+- id: q57_rural_share_99214
+  question:
+    - "What share of Medicare payments for CPT 99214 went to rural providers in 2023?"
+    - "In 2023, what percentage of 99214 payments went to providers in rural areas?"
+  difficulty: medium
+  type: scalar
+  unit: percent
+  targets: [L2]
+  traps: [rural_definition]
+  gold:
+    - SELECT 100 * SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) FILTER (WHERE FLOOR(TRY_CAST(Rndrng_Prvdr_RUCA AS DOUBLE)) BETWEEN 4 AND 10)
+           / SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE HCPCS_Cd = '99214' AND year = 2023
+  gold_alt:
+    - SELECT 100 * SUM(Tot_Mdcr_Pymt_Amt) FILTER (WHERE is_rural) / SUM(Tot_Mdcr_Pymt_Amt)
+      FROM mart.fact_provider_service WHERE hcpcs_cd = '99214'
+
+- id: q58_states_99213_over_65
+  question:
+    - "In which states did Medicare pay more than $65 on average per CPT 99213 visit in 2023?"
+    - "List the states where the average 2023 Medicare payment for 99213 exceeded $65."
+  difficulty: medium
+  type: set
+  targets: [L3, L2]
+  traps: [average_of_averages, territories_as_states]
+  gold:
+    - SELECT Rndrng_Prvdr_State_Abrvtn FROM cms.physician_by_provider_service
+      WHERE HCPCS_Cd = '99213' AND year = 2023
+        AND Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 HAVING SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs) / SUM(Tot_Srvcs) > 65
+  gold_alt:
+    - SELECT state_abrvtn FROM mart.fact_provider_service
+      WHERE hcpcs_cd = '99213' AND state_abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY 1 HAVING SUM(Tot_Mdcr_Pymt_Amt) / SUM(Tot_Srvcs) > 65
+
+- id: q59_distinct_specialties
+  question:
+    - "How many distinct provider specialties appear in the 2023 data?"
+    - "Count the different specialties billing Medicare in 2023."
+  difficulty: easy
+  type: scalar
+  targets: [D2]
+  traps: [union_of_years]
+  gold:
+    - SELECT COUNT(DISTINCT Rndrng_Prvdr_Type) FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT COUNT(DISTINCT specialty) FROM mart.dim_provider
+
+- id: q60_overall_markup_2023
+  question:
+    - "What is the overall markup, submitted charges divided by allowed amount, across all 2023 Medicare services?"
+    - "Across all of 2023, how many times the allowed amount did providers charge, overall?"
+  difficulty: medium
+  type: scalar
+  targets: [L3]
+  traps: [average_of_ratios]
+  gold:
+    - SELECT SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) / SUM(Avg_Mdcr_Alowd_Amt * Tot_Srvcs)
+      FROM cms.physician_by_provider_service WHERE year = 2023
+  gold_alt:
+    - SELECT SUM(Tot_Sbmtd_Chrg) / SUM(Tot_Mdcr_Alowd_Amt) FROM mart.fact_provider_service
