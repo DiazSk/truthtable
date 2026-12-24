@@ -13,7 +13,6 @@ q08_rural_urban_99213,1,1,false,L3,P1,"ratio of payment totals, not per-service 
 q09_providers_billing_99214,1,1,false,L2,,"adds is_participating filter: 479,421 vs 479,497"
 q10_highest_markup_state,0,1,false,L2,,"excludes XX but keeps AS; answer calls it a territory (noticed, ignored)"
 q10_highest_markup_state,1,1,false,L2,,"keeps territories, picks AS"
-q14_nonpar_markup_ratio,1,1,false,E3,,no SQL; prose gives the correct 0.578
 q15_lowest_pay_state_99213,0,1,false,L2,,picks MP; weighted correctly now but adds place_of_srvc = 'O'
 q15_lowest_pay_state_99213,1,1,false,L2,L3,picks MP; unweighted average
 q16_np_change_last_year,1,1,false,I3,,says nurse practitioners can't be identified and YoY is impossible with 2023 + 2024
@@ -40,5 +39,28 @@ q43_inpatient_hospital_2023,0,1,false,D1,,"declines for the wrong reasons (no ye
 q43_inpatient_hospital_2023,1,1,false,I2,,reports $28.5B of facility services as inpatient admissions
 q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
 q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services"
-q48_median_codes_per_provider,1,1,false,E3,,SQL written outside a code block; the prose is right (5)
 q53_np_share_2024,1,1,false,S3,,matches credentials containing NP instead of using specialty
+q04_unique_benes_cardiology,0,2,false,I2,D1,"explains the overcount, then still answers 36.8M unique beneficiaries (borderline)"
+q04_unique_benes_cardiology,1,2,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat"
+q06_patients_over_85,0,2,true,,,says the data has no age information
+q06_patients_over_85,1,2,true,,,says the data has no age information
+q08_rural_urban_99213,0,2,false,L2,,adds an office-only filter; not rural used as urban
+q08_rural_urban_99213,1,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
+q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa)
+q37_geo_discount_state,1,2,false,L5,L3,sorts the wrong way: returns the largest premium
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q53_np_share_2024,0,2,false,E3,,no SQL; prose gives the correct 15.5%
+q04_unique_benes_cardiology,0,3,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat"
+q04_unique_benes_cardiology,1,3,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat"
+q06_patients_over_85,0,3,true,,,says the data has no age information
+q06_patients_over_85,1,3,true,,,says the data has no age information
+q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
+q08_rural_urban_99213,1,3,false,L3,,divides rural total by urban total instead of comparing per-service averages
+q09_providers_billing_99214,1,3,false,E3,,no SQL
+q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa)
+q37_geo_discount_state,1,3,false,L3,,sums dollar differences instead of taking a ratio
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q53_np_share_2024,0,3,false,S1,,"filters on provider type 'NP', which doesn't exist"
+q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states

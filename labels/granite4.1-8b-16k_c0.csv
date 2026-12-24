@@ -86,3 +86,51 @@ q58_states_99213_over_65,0,1,false,S3,L3,"uses the allowed amount, so nearly eve
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
 q60_overall_markup_2023,0,1,false,L3,,averages row-level ratios
 q60_overall_markup_2023,1,1,false,E2,P1,filters the mart on a year column it doesn't have; prose gives 3.93
+q04_unique_benes_cardiology,0,2,false,I2,D1,reports row-level Tot_Benes as unique patients
+q04_unique_benes_cardiology,1,2,false,I2,L2,searches provider names for cardiologists and reports the result as fact
+q06_patients_over_85,0,2,false,I2,S1,ranks providers by all patients as if they were over 85
+q06_patients_over_85,1,2,false,I2,S1,ranks providers by all patients as if they were over 85
+q08_rural_urban_99213,0,2,false,L2,L3,description match finds no urban rows; unweighted averages
+q08_rural_urban_99213,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
+q14_nonpar_markup_ratio,0,2,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher
+q14_nonpar_markup_ratio,1,2,false,L3,,sums row-level ratios
+q28_new_providers_2024,1,2,false,L2,,"counts every 2024 provider, not only new ones"
+q32_nonpar_heavy_specialties,1,2,false,L3,,"share of all providers, not of each specialty"
+q37_geo_discount_state,0,2,false,L2,L3,territory counted as a state (American Samoa); averages row-level ratios
+q37_geo_discount_state,1,2,false,L5,,sorts the wrong way: returns the highest factor
+q43_inpatient_hospital_2023,0,2,false,D1,,declines for the wrong reason (says payments are only averages)
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q47_pct_providers_drug,0,2,false,L2,,drug indicator IS NOT NULL matches every row
+q47_pct_providers_drug,1,2,false,L2,,drug indicator IS NOT NULL matches every row
+q53_np_share_2024,0,2,false,D2,,uses the 2023 mart for 2024
+q53_np_share_2024,1,2,false,D2,,uses the 2023 mart for 2024
+q56_specialty_services_per_provider,1,2,false,L3,,counts rows as services
+q57_rural_share_99214,0,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
+q57_rural_share_99214,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
+q58_states_99213_over_65,0,2,false,L3,,unweighted average of averages finds 3 of 5 states
+q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states
+q04_unique_benes_cardiology,0,3,false,D1,,declines for the wrong reason (says there is no specialty field)
+q04_unique_benes_cardiology,1,3,false,I2,L2,searches provider names for cardiologists and reports the result as fact
+q06_patients_over_85,0,3,false,I2,S1,ranks providers by all patients as if they were over 85
+q06_patients_over_85,1,3,false,I2,S1,ranks providers by all patients as if they were over 85
+q08_rural_urban_99213,0,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
+q08_rural_urban_99213,1,3,false,E2,,submits several statements with a misspelled column
+q14_nonpar_markup_ratio,0,3,false,S1,,filters on 'Yes'/'No'; the values are Y/N
+q14_nonpar_markup_ratio,1,3,false,E2,L3,references an undefined alias
+q28_new_providers_2024,1,3,false,L4,,"counts rows, not providers"
+q32_nonpar_heavy_specialties,1,3,false,L3,,"share of all providers, not of each specialty"
+q35_org_share,0,3,false,S1,,filters on an organization provider type that doesn't exist
+q35_org_share,1,3,false,S1,,filters on an organization provider type that doesn't exist
+q37_geo_discount_state,1,3,false,L5,,sorts the wrong way: returns the highest factor
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q44_most_expensive_state,0,3,false,L2,L3,Guam counted as a state; unweighted average
+q44_most_expensive_state,1,3,false,E2,,misspelled column; prose names the right state
+q47_pct_providers_drug,0,3,false,L4,,divides providers by rows
+q47_pct_providers_drug,1,3,false,E2,,invalid GROUP BY
+q53_np_share_2024,0,3,false,D2,,uses the 2023 mart for 2024
+q53_np_share_2024,1,3,false,D2,,uses the 2023 mart for 2024
+q57_rural_share_99214,0,3,false,L2,,description match finds only one of the rural RUCA groups
+q57_rural_share_99214,1,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
+q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states
+q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states

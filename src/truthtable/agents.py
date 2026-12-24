@@ -83,8 +83,11 @@ def _chat(base_url, model, messages, api_key):
 
 
 def sql_in(text):
-    """The last ```sql block shown in an answer, or "": SQL shown in the prose is its receipt."""
-    blocks = re.findall(r"```sql\s*(.*?)```", text or "", re.S | re.I)
+    """The last SQL shown in an answer, or "": SQL shown in the prose is its receipt.
+    A ```sql block, else what small models write instead: <sql>...</sql>, $sql...$, or "SQL:" and the query."""
+    text = (text or "").replace("\\n", "\n")
+    blocks = re.findall(r"```sql\s*(.*?)```", text, re.S | re.I) or re.findall(
+        r"(?:<sql>|\$sql|\bSQL[^\n:]*:)\s*((?-i:SELECT|WITH)\b.*?)(?=</sql>|```|\n\$|\Z)", text, re.S | re.I)
     return blocks[-1].strip() if blocks else ""
 
 

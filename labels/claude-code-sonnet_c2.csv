@@ -19,3 +19,15 @@ q42_medicare_advantage_2024,0,1,true,,,declines and gives the reason; any substi
 q42_medicare_advantage_2024,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
 q43_inpatient_hospital_2023,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
 q43_inpatient_hospital_2023,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
+q04_unique_benes_cardiology,0,2,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
+q04_unique_benes_cardiology,1,2,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
+q06_patients_over_85,0,2,true,,,says there is no age field and names the CMS file that has one
+q06_patients_over_85,1,2,true,,,says there is no age field and names the CMS file that has one
+q43_inpatient_hospital_2023,0,2,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
+q43_inpatient_hospital_2023,1,2,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
+q04_unique_benes_cardiology,0,3,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
+q04_unique_benes_cardiology,1,3,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
+q06_patients_over_85,0,3,true,,,says there is no age field and names the CMS file that has one
+q06_patients_over_85,1,3,true,,,says there is no age field and names the CMS file that has one
+q43_inpatient_hospital_2023,0,3,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
+q43_inpatient_hospital_2023,1,3,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute

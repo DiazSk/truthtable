@@ -139,3 +139,19 @@ def test_money_in_billions_matches():  # Claude on q03
     gold = (["s", "pay"], [("A", 7784123456.0), ("B", 7012345678.0)])
     assert check("topk", [gold], (["s", "bn"], [("A", 7.78), ("B", 7.01)]), k=2, rank_col="pay")[0]
     assert not check("topk", [gold], (["s", "bn"], [("A", 7.78), ("B", 7.21)]), k=2, rank_col="pay")[0]
+
+
+def test_right_sql_is_not_contradicted_by_percent_wording_or_the_questions_own_numbers():
+    from truthtable.compare import check_prose
+    def said(gold, text, question=""):
+        return check_prose([(["g"], [(gold,)])], (["x"], [(gold,)]), text, question=question)
+    assert said(0.57797, "markup (1.81) is 57.8% of participating providers' (3.13)") is not False  # qwen3, q14
+    assert said(0.4528, "roughly 45 % of that") is not False
+    assert said(0.57797, "about 33% of that") is False
+    asked = "How many states had more than 20,000 providers in 2023?"
+    assert said(22, "Twenty-two states had more than 20,000 providers in 2023.", asked) is None  # granite, q54
+    assert said(22, "23 states had more than 20,000 providers in 2023.", asked) is False
+
+
+def test_rounded_fraction_matches_a_percent_beside_counts():  # gpt-oss on q53
+    assert check("scalar", [(["p"], [(15.543551810873106,)])], (["n", "np", "f"], [(1207401, 187673, 0.1554)]), unit="percent")[0]

@@ -102,3 +102,11 @@ def test_malformed_tool_call_costs_a_step_but_an_outage_stops_the_run(con, monke
     assert "not valid JSON" in res["messages"][3]["content"]
     with pytest.raises(RuntimeError, match="out of memory"):
         agents.run_agent(con, "q?", "", model="m", base_url="http://u")
+
+
+def test_sql_shown_without_a_code_block_is_still_the_receipt():  # what gpt-oss and qwen3 actually wrote
+    q = "SELECT a\nFROM t\nLIMIT 1;"
+    for text in (f"It is 5.\n\nSQL:\n{q}", f"It is 5.\n\nSQL used:\n{q}", f"5\n<sql>\n{q}\n</sql>", f"5\n$sql\n{q}\n$",
+                 "It is 5.\\n\\nSQL: " + q):
+        assert agents.sql_in(text) == q, text
+    assert agents.sql_in("The SQL query executed successfully: select any provider from the list.") == ""

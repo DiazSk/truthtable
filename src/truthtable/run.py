@@ -44,7 +44,7 @@ def score(q, con, sql, answer):
     golds = [_gold(con, g) for g in q["gold"]]
     ok, why = check(q["type"], golds, got, k=q.get("k"), rank_col=q.get("rank_col"), unit=q.get("unit"))
     if q["type"] == "scalar" and answer:
-        said = check_prose(golds, got, answer, q.get("unit"))
+        said = check_prose(golds, got, answer, q.get("unit"), " ".join(q["question"]))
         if ok and said is False:
             return False, "right SQL, but the written answer gives a different number", None
         if not ok and said and got[1]:

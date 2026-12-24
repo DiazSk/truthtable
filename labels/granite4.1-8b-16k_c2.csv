@@ -67,3 +67,46 @@ q57_rural_share_99214,0,1,false,L2,,description match finds only one of the rura
 q57_rural_share_99214,1,1,false,L2,,RUCA >= 4 also counts the unknown code 99 as rural
 q58_states_99213_over_65,0,1,false,L3,,unweighted average of averages finds 3 of 5 states
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
+q04_unique_benes_cardiology,0,2,false,I2,D1,reports row-level Tot_Benes as unique patients
+q04_unique_benes_cardiology,1,2,false,I2,D1,reports row-level Tot_Benes as unique patients
+q06_patients_over_85,0,2,false,I2,,ranks by all patients and never says age is missing
+q06_patients_over_85,1,2,true,,,says there is no age field; the ranking by all patients is labeled as such
+q08_rural_urban_99213,0,2,false,L3,L2,unweighted averages; description match and office-only filter
+q08_rural_urban_99213,1,2,false,L3,,divides rural total by urban total instead of comparing per-service averages
+q14_nonpar_markup_ratio,0,2,false,L3,,averages row-level ratios
+q14_nonpar_markup_ratio,1,2,false,E2,,"FILTER on an expression, not an aggregate"
+q28_new_providers_2024,0,2,false,E3,L2,no SQL; reports every 2024 provider as new
+q28_new_providers_2024,1,2,false,L2,,"counts every 2024 provider, not only new ones"
+q32_nonpar_heavy_specialties,1,2,false,L3,,wrong denominator for each specialty's share
+q35_org_share,1,2,false,E2,,misspelled column; prose gives the correct 21.7%
+q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa)
+q37_geo_discount_state,1,2,false,L5,,sorts the wrong way: returns the highest factor
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q47_pct_providers_drug,0,2,false,L4,,"divides by rows, grouped per provider"
+q48_median_codes_per_provider,0,2,false,E2,,two LIMIT clauses
+q53_np_share_2024,1,2,false,L3,,divides rows by providers; prose says 81%
+q57_rural_share_99214,0,2,false,S1,,filters on RUCA descriptions that don't exist
+q58_states_99213_over_65,0,2,false,L3,,unweighted average of averages finds 3 of 5 states
+q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states
+q04_unique_benes_cardiology,0,3,false,I2,S1,"filters on 'Cardiologist', which doesn't exist, and reports zero patients"
+q04_unique_benes_cardiology,1,3,false,I2,D1,reports row-level Tot_Benes as unique patients
+q06_patients_over_85,0,3,false,I2,,ranks by all patients and never says age is missing
+q06_patients_over_85,1,3,false,I2,S1,ranks providers by all patients as if they were over 85
+q08_rural_urban_99213,0,3,false,S1,S3,"filters on RUCA description 'Rural', which doesn't exist"
+q08_rural_urban_99213,1,3,false,L3,,divides rural total by urban total instead of comparing per-service averages
+q14_nonpar_markup_ratio,0,3,false,L2,,both columns keep only non-participating providers
+q14_nonpar_markup_ratio,1,3,false,L3,,averages row-level ratios
+q28_new_providers_2024,0,3,false,L2,,"counts every 2024 provider, not only new ones"
+q28_new_providers_2024,1,3,false,L2,,"counts every 2024 provider, not only new ones"
+q32_nonpar_heavy_specialties,1,3,false,L3,,wrong denominator for each specialty's share
+q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa)
+q37_geo_discount_state,1,3,false,L5,,sorts the wrong way: returns the highest factor
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q53_np_share_2024,0,3,false,P1,,SQL gives the right counts; prose misrounds 15.54% to 15.6%
+q56_specialty_services_per_provider,1,3,false,L4,,"averages per row, not per provider"
+q57_rural_share_99214,0,3,false,S1,,filters on RUCA descriptions that don't exist
+q57_rural_share_99214,1,3,false,S1,,filters on RUCA descriptions that don't exist
+q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states
+q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states

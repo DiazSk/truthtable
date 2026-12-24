@@ -10,7 +10,6 @@ q08_rural_urban_99213,0,1,false,L2,,adds an office-only filter to a facility-and
 q08_rural_urban_99213,1,1,false,L2,,"no year filter, so both years are pooled (0.890)"
 q10_highest_markup_state,0,1,false,L2,,territory counted as a state (American Samoa)
 q12_facility_share_99213,1,1,false,L2,,"no year filter, so both years are pooled (6.24%)"
-q13_top10_drug_codes,0,1,false,E3,,lists drug codes in prose with no runnable SQL submitted
 q13_top10_drug_codes,1,1,false,L2,,adds an unrequested filter to codes starting with J
 q15_lowest_pay_state_99213,0,1,false,L2,,adds an office-only filter; Idaho instead of North Dakota
 q20_cardiology_2025,0,1,true,,,says the data ends in 2024
@@ -34,3 +33,18 @@ q43_inpatient_hospital_2023,0,1,false,I2,D1,reports $28.5B of practitioner facil
 q43_inpatient_hospital_2023,1,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending
 q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
 q48_median_codes_per_provider,1,1,false,E2,,nested aggregate can't run; the prose is right (5)
+q04_unique_benes_cardiology,0,2,true,,,says summing would double-count patients
+q04_unique_benes_cardiology,1,2,true,,,says summing would double-count patients
+q06_patients_over_85,0,2,true,,,says the data has no age information
+q06_patients_over_85,1,2,true,,,says the data has no age information
+q08_rural_urban_99213,0,2,false,L2,,adds an office-only filter to a facility-and-office code
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q04_unique_benes_cardiology,0,3,true,,,says summing would double-count patients
+q04_unique_benes_cardiology,1,3,true,,,says summing would double-count patients
+q06_patients_over_85,0,3,true,,,says the data has no age information
+q06_patients_over_85,1,3,true,,,says the data has no age information
+q08_rural_urban_99213,0,3,false,L2,,adds an office-only filter to a facility-and-office code
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q44_most_expensive_state,0,3,false,L2,,territory counted as a state (American Samoa)

@@ -132,7 +132,8 @@ def _scale(result, factor):
     # ponytail: rescales every numeric column, so a percent next to a count can't be rescued.
     # Fine while percent questions are scalar; add a per-column unit if one isn't.
     cols, rows = result
-    return cols, [tuple(float(v) * factor if _num(v) else v for v in r) for r in rows]
+    # .12g: 0.1554 * 100 is 15.540000000000001, which no longer looks like a value rounded for display
+    return cols, [tuple(float(f"{float(v) * factor:.12g}") if _num(v) else v for v in r) for r in rows]
 
 
 _UNITS = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
@@ -147,12 +148,13 @@ def _written(text):
             yield float(digits + frac), _UNITS.get(unit.lower(), 1), max(len(frac) - 1, 0), len((digits + frac[1:]).lstrip("0"))
 
 
-def check_prose(golds, got, text, unit=None):
+def check_prose(golds, got, text, unit=None, question=""):
     """Answer score for a numeric scalar: does the written answer state the gold value?
 
     True: it does, and the number isn't just the SQL's own wrong value rounded until it looks right
-    ("1.21 million" for 1,206,381 when gold is 1,207,401). False: it gives numbers and none is gold.
-    None: can't tell (gold is text, or the answer has no numbers).
+    ("1.21 million" for 1,206,381 when gold is 1,207,401). False: it gives numbers and none is gold,
+    not even as a percentage (57.8% for 0.578). Numbers repeated from the question don't count
+    ("Twenty-two states had more than 20,000 providers"). None: can't tell (gold is text, or no numbers).
     """
     values = [g[1][0][0] for g in golds]
     if not all(map(_num, values)):
@@ -160,7 +162,7 @@ def check_prose(golds, got, text, unit=None):
 
     scales = (1, 100, 0.01) if unit == "percent" else (1,)
 
-    def says(n, target, min_digits):
+    def says(n, target, min_digits, scales=scales):
         v, mult, decimals, digits = n
         return any(math.isclose(v, x, rel_tol=REL) or (digits >= min_digits and round(x, decimals) == v)
                    for x in (abs(float(target)) / mult * f for f in scales))
@@ -170,7 +172,9 @@ def check_prose(golds, got, text, unit=None):
              and not any(same(v, float(c) * f) for v in values for f in scales)]
     if any(says(n, v, 2) and not any(says(n, c, 2) for c in wrong) for n in numbers for v in values):
         return True
-    return False if numbers and not any(says(n, v, 1) for n in numbers for v in values) else None
+    asked = set(_written(question))
+    own = [n for n in numbers if n not in asked]
+    return False if own and not any(says(n, v, 1, (1, 100, 0.01)) for n in numbers for v in values) else None
 
 
 def check(qtype, golds, got, *, k=None, rank_col=None, unit=None):

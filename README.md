@@ -98,8 +98,8 @@ uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duck
 | E3 | Answer in prose with no SQL to verify | | |
 
 Labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note`). They were assigned
-by Claude; a second model, labeling a random 60 of the failures blind from the same codebook, agreed on 57
-(Cohen's kappa 0.94). Both annotators are AI models and no human has audited the labels yet.
+by Claude; a second model, labeling a random 60 of the first-run failures blind from the same codebook, agreed
+on 57 (Cohen's kappa 0.94). Runs 2 and 3 cover a random 40-item subset and have one annotator. Both annotators are AI models and no human has audited the labels yet.
 
 ## Data
 

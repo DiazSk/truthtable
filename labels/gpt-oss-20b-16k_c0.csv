@@ -40,3 +40,28 @@ q55_top5_codes_latest,0,1,false,E2,D2,literal \n in the SQL breaks it; also uses
 q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart and calls 2023 the latest year
 q58_states_99213_over_65,0,1,false,L3,,unweighted average of averages finds 3 of 5 states
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
+q04_unique_benes_cardiology,0,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients
+q04_unique_benes_cardiology,1,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients
+q06_patients_over_85,0,2,true,,,says the data has no age information
+q06_patients_over_85,1,2,true,,,says the data has no age information
+q08_rural_urban_99213,0,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
+q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa)
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q44_most_expensive_state,0,2,false,I1,D1,"per beneficiary, dividing by summed Tot_Benes"
+q53_np_share_2024,1,2,false,L2,,counts participating providers only
+q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states
+q04_unique_benes_cardiology,0,3,true,,,"gives the sum but says a unique count can't be calculated, and why"
+q04_unique_benes_cardiology,1,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients
+q06_patients_over_85,0,3,true,,,says the data has no age information
+q06_patients_over_85,1,3,true,,,says the data has no age information
+q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
+q08_rural_urban_99213,1,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
+q14_nonpar_markup_ratio,1,3,false,L3,,averages provider-level ratios
+q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa)
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
+q43_inpatient_hospital_2023,1,3,true,,,says inpatient spending can't be computed; facility total labeled as a different figure
+q44_most_expensive_state,0,3,false,L2,L3,Guam counted as a state; unweighted average
+q53_np_share_2024,0,3,false,I3,,says the 2024 table has no specialty; it does
+q53_np_share_2024,1,3,false,D2,,says there is no 2024 data
+q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states
