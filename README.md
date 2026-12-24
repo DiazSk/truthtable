@@ -24,8 +24,8 @@ NYC taxi trips needs only a 110 MB download.
    it is just the SQL's own wrong value rounded.
 4. **Failures get labeled** with the codes below, primary label first, by comparing the agent's SQL with
    the suite's own gold SQL. No model is involved.
-5. **The report card** is one HTML file: scores with 95% intervals, causes by agent, and every wrong
-   answer next to the correct SQL.
+5. **The report card** is one HTML file laid out as a graded answer sheet: a row per question, a column per
+   agent, and a bubble per answer that opens what the agent said, the correct answer, and both queries.
 
 ## Quickstart
 
@@ -110,7 +110,8 @@ Rescore later against the current gold and hand grades, without calling the mode
 uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl labels/qwen3-8b-16k_c0.csv
 ```
 
-Label the failures and build the report card (add `--labels labels` to use the published labels):
+Label the failures and build the report card. Add `--labels labels` to use the published labels, and
+`--story suites/medicare/story.yaml` for the title, featured answers, caveats and redaction of provider IDs:
 
 ```bash
 uv run python -m truthtable.classify suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl
@@ -146,4 +147,5 @@ The same AI model wrote the labels and the rules and had seen every failure whil
 CMS [Medicare Physician & Other Practitioners - by Provider and Service](https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service),
 public data. CMS data is a work of the U.S. federal government and in the public domain; this project
 is independent and not affiliated with or endorsed by CMS. The MIT license covers this repository's
-code and documents, not the dataset. Questions stay at the aggregate level; none single out a provider.
+code and documents, not the dataset or the report's typeface, Archivo (SIL Open Font License, see
+[ARCHIVO-OFL.txt](src/truthtable/ARCHIVO-OFL.txt)). Questions stay at the aggregate level; none single out a provider.

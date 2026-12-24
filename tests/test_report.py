@@ -1,7 +1,9 @@
+import json
+
 import duckdb
 
 from truthtable.classify import Suite
-from truthtable.report import build, consistency, label_all, wilson
+from truthtable.report import build, consistency, label_all, right_answer, wilson
 
 QS = [{"id": "n", "type": "scalar", "question": ["How many?", "Count?"], "gold": ["SELECT COUNT(*) FROM t"], "gold_alt": [None]}]
 
@@ -20,16 +22,18 @@ def test_wilson_and_consistency():
     assert consistency([rec(1, True)]) == (0, 0)
 
 
-def test_page_escapes_agent_text_and_prefers_label_files(tmp_path):
-    import json
+def test_page_is_safe_labeled_and_redacted(tmp_path):
     con = duckdb.connect()
     con.execute("CREATE TABLE t AS SELECT range AS i FROM range(3)")
     f = tmp_path / "m_c0.jsonl"
-    f.write_text("\n".join(json.dumps(r) for r in [rec(1, False, "<script>alert(1)</script>"), rec(2, True), {**rec(1, None), "phrasing": 1}]))
+    f.write_text("\n".join(json.dumps(r) for r in [rec(1, False, "</script><b>ID 1234567890"), rec(2, True), {**rec(1, None), "phrasing": 1}]))
     suite = Suite(QS, con)
+    answers = {"n": right_answer(suite, QS[0])}
+    assert answers == {"n": "3"}
     records, n = label_all(suite, [f])
-    page = build(QS, records, n, "T")
-    assert n == 0 and "<script>alert" not in page and "&lt;script&gt;alert" in page and "+1 ungraded" in page
+    page = build(QS, records, n, answers, {"redact": r"\b1\d{9}\b", "title": "A < B", "examples": [{"answer": "n/0/m/c0", "text": "It said **9**"}]})
+    assert n == 0 and "</script><b>ID" not in page and "\\u003c/script>\\u003cb>ID [removed]" in page and "1234567890" not in page
+    assert "A &lt; B" in page and "<b>9</b>" in page and "Not graded yet</span>" in page
     (tmp_path / "m_c0.csv").write_text("id,phrasing,run,pass,label,secondary,note\nn,0,1,false,S2,,by hand\n")
     records, n = label_all(suite, [f], tmp_path)
-    assert n == 1 and records[0]["label"] == "S2" and "by hand" in build(QS, records, n, "T")
+    assert n == 1 and records[0]["label"] == "S2" and "By hand" in build(QS, records, n, answers)

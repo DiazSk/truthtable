@@ -1,0 +1,18 @@
+# What the public Medicare report card says around the numbers (truthtable.report --story).
+title: Four AI agents sat the same exam on 19 million rows of Medicare data
+redact: '\b1\d{9}\b'   # provider IDs (NPIs)
+names: {claude-code-sonnet: Claude Code, gpt-oss-20b-16k: gpt-oss 20B, qwen3-8b-16k: Qwen3 8B, granite4.1-8b-16k: Granite 4.1 8B}
+examples:
+  - answer: q21_denied_claims_99214/1/granite4.1-8b-16k/c2
+    text: "Granite reported that **72 out of every 100 claims were denied**. The data has no record of denials."
+  - answer: q10_highest_markup_state/0/qwen3-8b-16k/c0
+    text: "Qwen3 said **Arkansas** has the highest markup of any state. The code it found, AS, is American Samoa."
+  - answer: q04_unique_benes_cardiology/0/qwen3-8b-16k/c0
+    text: "Qwen3 counted **36.8 million cardiology patients** by adding up a column that counts the same person many times."
+caveats:
+  - Each score comes from one run. On 40 items repeated three times, the local models changed their result on 8% to 28% of items; Claude Code never did.
+  - All 16 answers on primary care are marked wrong because it has no official definition. Claude Code's were defensible, but they included pediatrics, which the test's accepted definitions don't.
+  - An AI model assigned the causes. A second AI model, working blind on 60 of them, agreed on 57. No human has audited them yet.
+  - Some scoring rules were fixed after early results came in. Every fix was applied to every agent.
+  - Claude Code is told today's date and the local models are not.
+  - The data is public, from the Centers for Medicare & Medicaid Services (2023 and 2024). This project is not affiliated with or endorsed by CMS. Provider IDs are removed from the answers shown here.

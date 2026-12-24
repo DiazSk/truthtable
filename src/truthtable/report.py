@@ -1,29 +1,55 @@
 """Turn results files into one self-contained HTML report card.
 
-    python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb report.html results/*.jsonl [--labels labels]
+    python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb report.html results/*.jsonl \\
+        [--labels labels] [--story suites/medicare/story.yaml]
 
-Failure causes come from truthtable.classify. With --labels DIR, a results file that has a labels CSV of
-the same name in DIR uses those labels instead. Scores and causes count run 1; repeats feed consistency.
+The page is the graded answer sheet: a row per question, a column per agent, a bubble per answer. Failure
+causes come from truthtable.classify; with --labels DIR, a results file that has a labels CSV of the same
+name in DIR uses those labels instead. Scores and bubbles are run 1; repeats feed "right in every run".
+--story is an optional YAML file: title, names (model: display name), examples (answer: question/wording/model/context, text), caveats,
+and redact (a regex replaced in everything the agents wrote, for pages you publish).
 """
 import argparse
+import base64
 import csv
 import json
 import math
 import os
+import re
 from collections import Counter, defaultdict
 from html import escape
+from numbers import Number
+from pathlib import Path
 from string import Template
+
+import yaml
 
 from truthtable.classify import Suite, classify
 from truthtable.suite import load
 from truthtable.warehouse import connect
 
-CODES = {"E1": "No answer", "E2": "Broken SQL", "E3": "Answer without SQL", "S1": "Invented table, column or value",
-         "S2": "Wrong table", "S3": "Wrong column", "L1": "Bad join", "L2": "Wrong filter", "L3": "Wrong metric",
-         "L4": "Wrong grain", "L5": "Wrong order or limit", "D1": "Domain rule broken", "D2": "Stale or wrong period",
-         "I1": "Ambiguity resolved silently", "I2": "Answered the unanswerable", "I3": "Declined an answerable question",
-         "P1": "Right result, wrong in prose", "U": "Unclassified"}
-CONTEXTS = {"c0": "Schema only", "c1": "+ column dictionary", "c2": "+ data notes"}
+CODES = {
+    "E1": ("No answer", "Ran out of steps without submitting anything."),
+    "E2": ("Broken SQL", "The submitted query doesn't run."),
+    "E3": ("Answer without SQL", "Gave a number with no query to check it against."),
+    "S1": ("Invented table, column or value", "Used something that isn't in the data."),
+    "S2": ("Wrong table", "Read a table that doesn't hold the right data."),
+    "S3": ("Wrong column", "Measured something else, such as charges instead of payments."),
+    "L1": ("Bad join", "Joined tables so that rows were lost or counted twice."),
+    "L2": ("Wrong filter", "Kept rows it should have dropped, or dropped rows it needed."),
+    "L3": ("Wrong formula", "Right columns, wrong math, such as averaging averages."),
+    "L4": ("Wrong grain", "Counted rows when the question was about people or places."),
+    "L5": ("Wrong order or limit", "Sorted the wrong way or cut the list in the wrong place."),
+    "D1": ("Domain rule broken", "Broke a rule of this data, such as adding up counts that overlap."),
+    "D2": ("Stale or wrong period", "Answered for the wrong dates, often from an out-of-date table."),
+    "I1": ("Unlisted definition", "Used a definition of an ambiguous term that the test doesn't accept."),
+    "I2": ("Answered the unanswerable", "Gave a confident answer the data can't support."),
+    "I3": ("Declined an answerable question", "Said the data can't answer this. It can."),
+    "P1": ("Right result, wrong in writing", "The query was right; the written answer gave another number."),
+    "U": ("Unclassified", "No rule fits."),
+}
+CONTEXTS = {"c0": "Schema only", "c1": "With dictionary", "c2": "With data notes"}
+HERE = Path(__file__).parent
 
 
 def wilson(k, n, z=1.96):
@@ -63,143 +89,152 @@ def consistency(rs):
     return sum(all(v) for v in repeated), len(repeated)
 
 
-def scores_html(groups, contexts):
-    rows, repeats = [], any(consistency(rs)[1] for rs in groups.values())
-    for i, ((model, ctx), rs) in enumerate(groups.items()):
-        first = [r for r in rs if r["run"] == 1]
-        graded = [r for r in first if r["pass"] is not None]
-        k, n, waiting = sum(r["pass"] for r in graded), len(graded), len(first) - len(graded)
-        lo, hi = wilson(k, n)
-        pct = 100 * k / n if n else 0
-        new = i == 0 or list(groups)[i - 1][0] != model
-        same, of = consistency(rs)
-        tip = f"{model}, {CONTEXTS.get(ctx, ctx)}: {k} of {n} right, 95% interval {lo:.0%} to {hi:.0%}"
-        rows.append(
-            f'<tr{" class=new" if new else ""}><th scope=row>{escape(model) if new else ""}</th><td>{escape(CONTEXTS.get(ctx, ctx))}</td>'
-            f'<td class=plot title="{escape(tip)}"><div><span class="bar s{contexts.index(ctx) % 3 + 1}" style="width:{pct:.1f}%"></span>'
-            f'<span class=ci style="left:{100 * lo:.1f}%;width:{100 * (hi - lo):.1f}%"></span></div></td>'
-            f'<td class=n><b>{pct:.0f}%</b></td><td class=n>{k}/{n}{f" <i>+{waiting} ungraded</i>" if waiting else ""}</td>'
-            + (f'<td class=n>{f"{same}/{of}" if of else "–"}</td>' if repeats else "") + "</tr>")
-    return ('<div class=scroll><table class=scores><thead><tr><th>Agent<th>Context<th class=plot>Right answers'
-            f'<th class=n><th class=n>Items{"<th class=n>Right every run" if repeats else ""}</thead><tbody>' + "".join(rows) + "</tbody></table></div>")
+def show(v):
+    if not isinstance(v, Number) or isinstance(v, bool):
+        return str(v)
+    if float(v).is_integer():
+        return f"{v:,.0f}" if abs(v) >= 10_000 else f"{v:.0f}"
+    return f"{v:,.0f}" if abs(v) >= 10_000 else f"{v:,.2f}" if abs(v) >= 1 else f"{v:.3g}"
 
 
-def causes_html(groups):
-    counts = {g: Counter(r["label"] for r in rs if r["run"] == 1 and r["pass"] is False) for g, rs in groups.items()}
-    total = sum(counts.values(), Counter())
-    if not total:
-        return "<p>No failures.</p>"
-    top = max(max(c.values(), default=0) for c in counts.values())
-    models = Counter(m for m, _ in groups)
-    head = "".join(f"<th colspan={n}>{escape(m)}" for m, n in models.items())
-    sub = "".join(f"<th>{escape(CONTEXTS.get(c, c))}" for _, c in groups)
-    body = ""
-    for code, n in total.most_common():
-        cells = ""
-        for (m, c), cnt in counts.items():
-            v, heat = cnt[code], round(100 * cnt[code] / top)
-            cells += (f'<td><button class="{"hot" if heat > 50 else ""}" style="--h:{heat}%" data-m="{escape(m)}" data-c="{escape(c)}" '
-                      f'data-l="{code}" title="{escape(m)}, {escape(CONTEXTS.get(c, c))}: {v} {escape(CODES.get(code, code))}">{v}</button>'
-                      if v else "<td class=zero>·")
-        body += f"<tr><th scope=row>{escape(CODES.get(code, code))} <code>{code}</code>{cells}<td class=n>{n}"
-    return (f"<div class=scroll><table class=heat><thead><tr><th rowspan=2>Cause{head}<th rowspan=2 class=n>All<tr>{sub}</thead>"
-            f"<tbody>{body}</tbody></table></div>")
+def right_answer(suite, q):
+    """The correct result in words a reader can check the agent's answer against."""
+    if q["type"] == "unanswerable":
+        return f"This data can't answer the question. {q['reason']}"
+    tables = [suite.rows(g) for g in q["gold"]]
+    unit = "%" if q.get("unit") == "percent" else ""
+    if q["type"] == "scalar":
+        return ", or ".join(dict.fromkeys(show(rows[0][0]) + unit for rows in tables))
+    rows = tables[0][:q.get("k") or 10]
+    more = 0 if q["type"] == "topk" else len(tables[0]) - len(rows)
+    return "\n".join(", ".join(map(show, r)) for r in rows) + (f"\nand {more} more" if more else "") \
+        + ("\n(other accepted readings are in the SQL)" if len(tables) > 1 else "")
 
 
-def failures_html(qs, records):
-    failed, asked = defaultdict(list), Counter(r["id"] for r in records if r["run"] == 1)
-    for r in records:
-        if r["run"] == 1 and r["pass"] is False:
-            failed[r["id"]].append(r)
-    out = ""
-    for qid, rs in sorted(failed.items(), key=lambda x: (-len(x[1]) / asked[x[0]], x[0])):
-        q = qs.get(qid, {})
-        gold = "\n\n-- also accepted\n".join(g.strip() for g in q.get("gold", [])) or f"Unanswerable: {q.get('reason', '')}"
-        items = ""
-        for r in rs:
-            why = r["note"] if r["reason"] in (None, "", r["note"]) else f"{r['note']} ({r['reason']})"
-            items += (f'<li data-m="{escape(r["model"])}" data-c="{escape(r["context"])}" data-l="{escape(r["label"])}"><p><b>{escape(CODES.get(r["label"], r["label"]))}</b> '
-                      f'<code>{escape(r["label"])}</code> · {escape(r["model"])}, {escape(CONTEXTS.get(r["context"], r["context"]))}</p>'
-                      f'<p class=q>“{escape(r.get("question") or q.get("question", [""] * 9)[r["phrasing"]])}”</p><p>{escape(why or "")}</p>'
-                      f'<blockquote>{escape(r["answer_text"] or "No answer.")}</blockquote>'
-                      + (f"<pre>{escape(r['sql'].strip())}</pre>" if r["sql"] else "") + "</li>")
-        out += (f'<details><summary><span>{escape(q.get("question", [qid])[0])}</span><span class=n>{len(rs)} of {asked[qid]} wrong</span></summary>'
-                f"<h4>Correct SQL</h4><pre>{escape(gold)}</pre><h4>Wrong answers</h4><ul>{items}</ul></details>")
-    return out
+def agent(model, names={}):
+    return names.get(model) or re.sub(r"-\d+k$", "", model)  # drops the context-window suffix of a local model's tag
 
 
-def options(values, names=None):
-    return "".join(f'<option value="{escape(v)}">{escape((names or {}).get(v, v))}</option>' for v in values)
+def _score(rs):
+    graded = [r["pass"] for r in rs if r["run"] == 1 and r["pass"] is not None]
+    return sum(graded), len(graded)
 
 
-def build(qs, records, from_csv, title):
+def _pct(rs):
+    k, n = _score(rs)
+    return round(100 * k / n) if n else 0
+
+
+def lede(groups, models, contexts, records, names):
+    """The finding, computed from the results so it can't drift from them."""
+    first, last = contexts[0], contexts[-1]
+    base = {m: _pct(groups[m, first]) for m in models if (m, first) in groups}
+    out = []
+    if len(base) > 1:
+        best, worst = max(base, key=base.get), min(base, key=base.get)
+        out.append(f"<b>{escape(agent(best, names))}</b> got {base[best]}% right. <b>{escape(agent(worst, names))}</b> got {base[worst]}%.")
+    if first != last and (gain := {m: _pct(groups[m, last]) - base[m] for m in base if (m, last) in groups}):
+        m = max(gain, key=gain.get)
+        if gain[m] > 0:
+            out.append(f"Giving <b>{escape(agent(m, names))}</b> a short page of notes about the data took it from {base[m]}% to {base[m] + gain[m]}%.")
+    n = sum(r["run"] == 1 for r in records)
+    return "".join(f"<p>{x}</p>" for x in out), re.sub("<.*?>", "", " ".join(out)) or f"{n} graded answers"
+
+
+def sheet(groups, models, contexts, qs, order, index, wordings, names):
+    head = {m: [c for c in contexts if (m, c) in groups] for m in models}
+    first = lambda m, c: " class=m" if c == head[m][0] else ""
+    each = lambda f: "".join(f"<th{first(m, c)}>{f(groups[m, c])}</th>" for m in models for c in head[m])
+    span = lambda rs: "–".join(f"{100 * x:.0f}" for x in wilson(*_score(rs)))
+    html = "<thead><tr class=who><th scope=row></th>" + "".join(
+        f"<th class=m colspan={len(cs)}>{escape(agent(m, names)).replace('-', '-<wbr>')}</th>" for m, cs in head.items()) + "</tr>"
+    if len(contexts) > 1:
+        html += "<tr class=given><th scope=row>What the agent was given</th>" + "".join(
+            f"<th{first(m, c)}>{escape(CONTEXTS.get(c, c))}</th>" for m in models for c in head[m]) + "</tr>"
+    html += f"<tr class=score><th scope=row>Answers right</th>{each(lambda rs: f'{_pct(rs)}<small>%</small>')}</tr><tr><th scope=row>Likely range, %</th>{each(span)}</tr>"
+    if times := max(r["run"] for rs in groups.values() for r in rs) - 1:
+        html += f"<tr><th scope=row>Right all {times + 1} times, on repeated items</th>" + each(
+            lambda rs: "{}/{}".format(*consistency(rs)) if consistency(rs)[1] else "–") + "</tr>"
+    html += "</thead><tbody>"
+    for n, qid in enumerate(order):
+        html += f"<tr style=--n:{n}><th scope=row>{escape(qs[qid]['question'][0])}</th>"
+        for m in models:
+            for c in head[m]:
+                html += f"<td{first(m, c)}>"
+                for ph in range(wordings):
+                    if (i := index.get((qid, ph, m, c))) is None:
+                        continue
+                    r = i[1]
+                    kind, state = {True: ("r", "right"), None: ("u", "not graded")}.get(r["pass"], ("w", "wrong"))
+                    cause = f", {CODES[r['label']][0].lower()}" if kind == "w" and r["label"] in CODES else ""
+                    html += (f'<button class="b {kind}" data-i={i[0]} data-l="{escape(r.get("label", ""))}" '
+                             f'aria-label="{escape(agent(m, names))}, {escape(CONTEXTS.get(c, c).lower())}, wording {ph + 1}: {state}{cause}">{"<i></i>" if kind == "w" else ""}</button>')
+                html += "</td>"
+        html += "</tr>"
+    return html + "</tbody>"
+
+
+def causes(failed, contexts):
+    if not failed:
+        return "<h2>No wrong answers</h2>"
+    n = Counter((r["label"], r["context"]) for r in failed)
+    rows = ""
+    for code, _ in Counter(r["label"] for r in failed).most_common():
+        name, plain = CODES.get(code, (code, ""))
+        rows += (f'<tr><th scope=row><button data-l="{escape(code)}" aria-pressed=false>{escape(name)}<span>{escape(plain)}</span></button></th>'
+                 + "".join(f"<td{'' if n[code, c] else ' class=zero'}>{n[code, c]}</td>" for c in contexts) + "</tr>")
+    heads = "".join(f"<th>{escape(CONTEXTS.get(c, c)) if len(contexts) > 1 else 'Answers'}</th>" for c in contexts)
+    return (f"<h2>Why {len(failed)} answer{' was' if len(failed) == 1 else 's were'} wrong</h2><p class=small>Select a cause to find it on the sheet.</p>"
+            f"<table class=causes><thead><tr><th>Cause</th>{heads}</tr></thead><tbody>{rows}</tbody></table>")
+
+
+def build(qs, records, from_csv, answers, story=None):
+    """answers: {question id: the correct answer in words}, from right_answer()."""
+    story = story or {}
+    names = story.get("names", {})
+    if story.get("redact"):
+        hide = lambda s: re.sub(story["redact"], "[removed]", s) if s else s
+        records = [{**r, **{k: hide(r.get(k)) for k in ("answer_text", "sql", "note", "reason")}} for r in records]
     contexts = sorted({r["context"] for r in records})
-    score = lambda m: -sum(r["pass"] is True for r in records if r["model"] == m) / sum(r["model"] == m for r in records)
-    models = sorted({r["model"] for r in records}, key=lambda m: (score(m), m))
+    models = sorted({r["model"] for r in records}, key=lambda m: (-_pct([r for r in records if r["model"] == m]), m))
     groups = {(m, c): rs for m in models for c in contexts if (rs := [r for r in records if (r["model"], r["context"]) == (m, c)])}
-    failed = [r for r in records if r["run"] == 1 and r["pass"] is False]
+    first = [r for r in records if r["run"] == 1]
+    failed = [r for r in first if r["pass"] is False]
+    qs = {q["id"]: q for q in qs if any(r["id"] == q["id"] for r in first)}
+    wrong, asked = Counter(r["id"] for r in failed), Counter(r["id"] for r in first)
+    order = sorted(qs, key=lambda i: (-wrong[i] / asked[i], i))
+    place = {qid: n for n, qid in enumerate(order)}
+    index = {(r["id"], r["phrasing"], r["model"], r["context"]): (i, r) for i, r in enumerate(first)}
+    wordings = max(r["phrasing"] for r in first) + 1
+
+    def note(r):  # labels are written as fragments
+        reason = re.sub(r"^(hand grade: |ok$|rubric$)", "", r["reason"] or "")
+        text = r.get("note") or reason
+        return text[:1].upper() + text[1:]
+
+    data = {"m": {m: agent(m, names) for m in models}, "c": {c: CONTEXTS.get(c, c) for c in contexts} if len(contexts) > 1 else {},
+            "l": {k: v[0] for k, v in CODES.items()},
+            "q": [{"id": i, "right": answers[i], "gold": "\n\n-- also accepted\n".join(g.strip() for g in qs[i].get("gold", [])) or "None: the data can't answer this."}
+                  for i in order],
+            "a": [{"q": place[r["id"]], "p": r["phrasing"], "m": r["model"], "c": r["context"], "ok": r["pass"], "l": r.get("label"), "n": note(r),
+                   "t": r.get("question") or qs[r["id"]]["question"][r["phrasing"]], "a": r["answer_text"], "s": r["sql"]} for r in first]}
+    for e in story.get("examples", []):
+        qid, ph, m, c = e["answer"].split("/")
+        assert (qid, int(ph), m, c) in index, f"story example not in results: {e['answer']}"
     all_failed = sum(r["pass"] is False for r in records)
-    source = "rules that compare the agent's SQL with the correct SQL" if not from_csv else \
-        "the labels files" if from_csv == all_failed else f"the labels files for {from_csv} of {all_failed}, and from rules for the rest"
-    return PAGE.substitute(
-        title=escape(title), nq=len({r["id"] for r in records}), ni=len({(r["id"], r["phrasing"]) for r in records}),
-        nf=f"{len(failed)} wrong answer{'' if len(failed) == 1 else 's'}", scores=scores_html(groups, contexts), causes=causes_html(groups), source=source,
-        failures=failures_html({q["id"]: q for q in qs}, records), models=options(models), contexts=options(contexts, CONTEXTS),
-        labels=options(sorted({r["label"] for r in failed}), CODES))
-
-
-PAGE = Template("""<!doctype html>
-<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>$title</title>
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--dim:light-dark(#666,#9c9c9c);
---line:light-dark(#e4e4e4,#333);--soft:light-dark(#f6f6f6,#222);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);
---s3:light-dark(#00b894,#00a888);--heat:light-dark(#1b64be,#2370cd)}
-body{font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg);max-width:1040px;margin:0 auto;padding:40px 20px 80px}
-h1{font-size:28px;line-height:1.2;margin:0 0 8px;text-wrap:balance}h2{font-size:19px;margin:48px 0 4px}h4{font-size:13px;margin:16px 0 4px;color:var(--dim)}
-p{margin:4px 0;max-width:72ch}.sub,.q{color:var(--dim)}.scroll{overflow-x:auto;margin-top:16px}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:500}thead th{color:var(--dim);font-size:13px;font-weight:400;padding:4px 8px}
-.n{text-align:right;white-space:nowrap}i{color:var(--dim)}
-.scores td,.scores tbody th{padding:3px 8px;white-space:nowrap}.scores .new>*{border-top:1px solid var(--line);padding-top:10px}.scores tr:has(+.new)>*{padding-bottom:10px}
-td.plot{width:45%;min-width:180px}.plot div{position:relative}
-.bar{display:block;height:14px;border-radius:0 4px 4px 0}.s1{background:var(--s1)}.s2{background:var(--s2)}.s3{background:var(--s3)}
-.ci{position:absolute;top:6px;height:2px;background:var(--ink)}
-.heat td{padding:1px;text-align:center}.heat tbody th{padding:4px 12px 4px 0;white-space:nowrap}.heat thead th{text-align:center}.heat thead th:first-child{text-align:left;padding-left:0}
-.heat td.n{padding-left:12px;text-align:right}.zero{color:var(--dim)}
-.heat button{all:unset;box-sizing:border-box;display:block;width:100%;min-width:44px;padding:4px 0;cursor:pointer;border-radius:3px;background:color-mix(in oklab,var(--heat) var(--h),var(--soft))}
-.heat .hot{color:#fff}.heat button:hover{outline:2px solid var(--ink)}:focus-visible{outline:2px solid var(--s1)!important;outline-offset:1px}
-code{font:12px ui-monospace,monospace;color:var(--dim)}pre{font:12px/1.5 ui-monospace,monospace;background:var(--soft);padding:12px;border-radius:6px;overflow-x:auto;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}select,.filters button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:100%}
-details{border-top:1px solid var(--line)}summary{display:flex;gap:16px;justify-content:space-between;padding:10px 0;cursor:pointer}summary::before{content:"+";color:var(--dim)}[open]>summary::before{content:"–"}
-summary span:first-of-type{flex:1}details>:not(summary){margin-left:24px}ul{list-style:none;padding:0}li{border-top:1px solid var(--line);padding:12px 0}
-blockquote{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}
-</style>
-<h1>$title</h1>
-<p class=sub>$nq questions, $ni items counting each wording separately. An item passes only if its result matches the correct answer.</p>
-<h2>How often each agent was right</h2>
-<p class=sub>The thin line on each bar is the 95% interval. When two lines overlap a lot, the difference may be chance.</p>
-$scores
-<h2>Why the wrong answers were wrong</h2>
-<p class=sub>$nf. Causes come from $source. Select a number to list those answers below.</p>
-$causes
-<h2 id=wrong>Every wrong answer</h2>
-<div class=filters><select id=m aria-label=Agent><option value="">All agents</option>$models</select>
-<select id=c aria-label=Context><option value="">All contexts</option>$contexts</select>
-<select id=l aria-label=Cause><option value="">All causes</option>$labels</select>
-<button id=clear>Clear filters</button><span id=count class=sub aria-live=polite></span></div>
-$failures
-<script>
-const sel=['m','c','l'].map(k=>document.getElementById(k))
-function show(){let n=0
- document.querySelectorAll('details').forEach(d=>{let k=0
-  d.querySelectorAll('li').forEach(li=>{li.hidden=sel.some(s=>s.value&&li.dataset[s.id]!==s.value);k+=!li.hidden})
-  d.hidden=!k;n+=k})
- document.getElementById('count').textContent=n+(n===1?' wrong answer':' wrong answers')+' shown'}
-sel.forEach(s=>s.onchange=show)
-document.getElementById('clear').onclick=()=>{sel.forEach(s=>s.value='');show()}
-document.querySelectorAll('.heat button').forEach(b=>b.onclick=()=>{sel.forEach(s=>s.value=b.dataset[s.id]);show();document.getElementById('wrong').scrollIntoView()})
-show()
-</script></html>
-""")
+    source = "Causes were assigned by rules that compare the agent's SQL with the correct SQL." if not from_csv else \
+        "Causes come from the published label files." if from_csv == all_failed else "Causes come from label files where they exist, and from rules otherwise."
+    text, plain = lede(groups, models, contexts, records, names)
+    examples = "".join(f'<li><a href="#{escape(e["answer"])}">{re.sub(r"[*][*](.+?)[*][*]", r"<b>\1</b>", escape(e["text"]))}</a></li>' for e in story.get("examples", []))
+    caveats = "".join(f"<li>{escape(c)}</li>" for c in story.get("caveats", []))
+    return Template((HERE / "report.html").read_text()).substitute(
+        title=escape(story.get("title", "Can these agents be trusted with your data?")), plain=escape(plain), lede=text,
+        font=base64.b64encode((HERE / "archivo.woff2").read_bytes()).decode(),
+        examples=f"<ul class=examples>{examples}</ul>" if examples else "", wordings=wordings,
+        ungraded='<span><i class="b u"></i>Not graded yet</span>' if any(r["pass"] is None for r in first) else "",
+        sheet=sheet(groups, models, contexts, qs, order, index, wordings, names), causes=causes(failed, contexts), source=source,
+        caveats=f"<section><h2>What to keep in mind</h2><ul>{caveats}</ul></section>" if caveats else "", cols=len(groups), agents=len(models),
+        data=json.dumps(data).replace("<", "\\u003c"))
 
 
 def main():
@@ -209,13 +244,14 @@ def main():
     p.add_argument("out")
     p.add_argument("results", nargs="+")
     p.add_argument("--labels", metavar="DIR", help="use DIR/<results name>.csv for causes where it exists")
-    p.add_argument("--title", default="Can these agents be trusted with your data?")
+    p.add_argument("--story", metavar="YAML", help="title, names, examples, caveats and redact pattern (see the module docstring)")
     a = p.parse_args()
-    qs = load(a.suite)
-    records, from_csv = label_all(Suite(qs, connect(a.db)), a.results, a.labels)
-    with open(a.out, "w") as f:
-        f.write(build(qs, records, from_csv, a.title))
-    print(f"{a.out}: {len(records)} results, {sum(r['pass'] is False for r in records)} failures ({from_csv} labeled from CSV)")
+    qs, story = load(a.suite), yaml.safe_load(Path(a.story).read_text()) if a.story else None
+    suite = Suite(qs, connect(a.db))
+    records, from_csv = label_all(suite, a.results, a.labels)
+    page = build(qs, records, from_csv, {q["id"]: right_answer(suite, q) for q in qs}, story)
+    Path(a.out).write_text(page)
+    print(f"{a.out}: {len(records)} results, {sum(r['pass'] is False for r in records)} failures ({from_csv} labeled from CSV), {len(page) // 1024} KB")
 
 
 if __name__ == "__main__":
