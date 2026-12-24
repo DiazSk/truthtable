@@ -1,5 +1,7 @@
 # truthtable
 
+**[See the live report: can you trust AI with your company's numbers?](https://diazsk.github.io/truthtable/)**
+
 Test AI data agents (LLMs that answer business questions by querying a warehouse) against
 questions with known answers, and sort every failure by root cause: wrong table, bad filter,
 wrong metric, stale data, invented column, confident answer to an unanswerable question.
