@@ -4,8 +4,8 @@ Test AI data agents (LLMs that answer business questions by querying a warehouse
 questions with known answers, and sort every failure by root cause: wrong table, bad filter,
 wrong metric, stale data, invented column, confident answer to an unanswerable question.
 
-**Status: early.** The harness runs end to end on a 19M-row Medicare warehouse with one local
-model. Context ablations, more agents, an automatic failure classifier and an HTML report are next.
+**Status: early.** The harness runs end to end on a 19M-row Medicare warehouse with Claude Code and
+three local models. An automatic failure classifier and an HTML report are next.
 
 ## How it works
 
@@ -18,6 +18,9 @@ model. Context ablations, more agents, an automatic failure classifier and an HT
 3. **Scoring** re-runs the submitted SQL and compares results, not SQL text: numbers to about 4
    significant figures, columns matched by value (names and extra columns don't matter), top-k
    accepting any tie-break, ambiguous questions accepting any listed interpretation.
+   For single numbers the written answer counts too: right SQL with a different number in the prose
+   fails, and a right number whose SQL returns only its parts (one row per year, say) passes, unless
+   it is just the SQL's own wrong value rounded.
 4. **Failures get labeled** with the codes below, primary label first.
 
 ## Quickstart
@@ -93,9 +96,10 @@ uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duck
 | L2 | Wrong filter | I3 | Declined a question the data can answer |
 | L3 | Wrong metric definition (e.g. averaging averages) | P1 | Right result, misreported in the prose |
 | E3 | Answer in prose with no SQL to verify | | |
-| H1 | *Not an agent failure:* right in the prose, but the SQL's shape defeats the scorer (a later row, a breakdown, $ billions) | | |
 
-Hand labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note`).
+Labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note`). They were assigned
+by Claude; a second model, labeling a random 60 of the failures blind from the same codebook, agreed on 57
+(Cohen's kappa 0.94). Both annotators are AI models and no human has audited the labels yet.
 
 ## Data
 

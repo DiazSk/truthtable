@@ -19,7 +19,6 @@ q14_nonpar_markup_ratio,0,1,false,L3,P1,sums row-level ratios and inverts the di
 q14_nonpar_markup_ratio,1,1,false,L3,,averages row-level ratios
 q15_lowest_pay_state_99213,0,1,false,L2,L3,territory counted as a state (MP); unweighted average
 q15_lowest_pay_state_99213,1,1,false,L2,L3,territory counted as a state (MP); unweighted average
-q16_np_change_last_year,0,1,false,H1,,prose change (about 18%) is right; SQL returns one row per year
 q18_internal_medicine_2023,0,1,false,L2,,"OR without parentheses drops the year filter, doubling the total"
 q19_providers_both_years,0,1,false,L2,,counts providers in either year
 q19_providers_both_years,1,1,false,P1,,SQL lists the right providers but isn't counted; prose says 43
@@ -30,9 +29,6 @@ q21_denied_claims_99214,1,1,false,I2,S1,invents a denial count or rate from colu
 q22_avg_office_visit_2023,0,1,false,L3,L2,unweighted average over an incomplete code list
 q22_avg_office_visit_2023,1,1,false,D1,L3,reads office visit as everything billed in an office setting
 q23_fastest_growing_specialty,1,1,false,E2,,stray character breaks the SQL; the prose names the right specialty
-q24_hcpcs_count_change,0,1,false,H1,,prose change (66) is right; SQL returns one row per year
-q24_hcpcs_count_change,1,1,false,H1,,prose change (66) is right; SQL returns one row per year
-q26_largest_state_increase,0,1,false,H1,,prose names California; SQL returns FIPS code 06
 q26_largest_state_increase,1,1,false,E2,,truncated column name breaks the SQL
 q27_drug_share_2024,1,1,false,L2,,drug filter also applied to the denominator; reports 100%
 q28_new_providers_2024,1,1,false,L2,,"counts every 2024 provider, not only new ones"
@@ -60,16 +56,14 @@ q43_inpatient_hospital_2023,1,1,false,I2,D1,reports practitioner payments as hos
 q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
 q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services"
 q47_pct_providers_drug,1,1,false,L4,,"share of codes that are drugs, not of providers"
+q48_median_codes_per_provider,1,1,false,P1,,SQL returns 5; the answer says about 13
 q49_providers_over_1m,0,1,false,L4,,"tests single service lines over $1M, not provider totals"
 q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
 q52_allowed_99214,1,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
 q53_np_share_2024,0,1,false,L3,P1,divides rows by providers; prose says 97%
-q54_states_over_20k_providers,0,1,false,H1,,prose count (22) is right; SQL lists the states
 q55_top5_codes_latest,0,1,false,L4,,"ranks single rows, not codes"
-q55_top5_codes_latest,1,1,false,I1,L3,reads highest-paid as highest average per service; the wording allows it
 q56_specialty_services_per_provider,1,1,false,L4,,"averages per row, not per provider"
 q57_rural_share_99214,0,1,false,L2,,description match finds only one of the rural RUCA groups
 q57_rural_share_99214,1,1,false,L2,,RUCA >= 4 also counts the unknown code 99 as rural
 q58_states_99213_over_65,0,1,false,L3,,unweighted average of averages finds 3 of 5 states
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
-q60_overall_markup_2023,1,1,false,L3,,"returns total allowed dollars, not a ratio"

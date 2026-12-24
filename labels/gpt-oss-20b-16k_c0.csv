@@ -21,7 +21,6 @@ q21_denied_claims_99214,1,1,true,,,says the data has no denial status
 q22_avg_office_visit_2023,0,1,false,D1,L2,reads office visit as everything billed in an office setting
 q22_avg_office_visit_2023,1,1,false,D1,L2,reads office visit as everything billed in an office setting
 q25_providers_latest_year,1,1,false,L2,,adds an unrequested participating-only filter
-q27_drug_share_2024,0,1,false,E2,,literal \n in the SQL breaks it; the prose is right (17%)
 q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
 q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
 q34_benes_per_provider,0,1,false,I2,D1,reports summed Tot_Benes as ~702 unique patients per provider
@@ -38,7 +37,6 @@ q51_standardized_total_2023,1,1,false,E2,L3,literal \n in the SQL breaks it; als
 q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
 q53_np_share_2024,0,1,false,D2,L1,"takes specialty from the 2023 mart, so new 2024 providers are missed"
 q55_top5_codes_latest,0,1,false,E2,D2,literal \n in the SQL breaks it; also uses the 2023 mart
-q55_top5_codes_latest,1,1,false,I1,,reads highest-paid as highest average per service; the wording allows it
+q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart and calls 2023 the latest year
 q58_states_99213_over_65,0,1,false,L3,,unweighted average of averages finds 3 of 5 states
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
-q60_overall_markup_2023,1,1,false,I1,,"reads ""how many times"" as a count of services; the wording is awkward"

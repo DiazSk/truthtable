@@ -46,7 +46,7 @@ def main():
     new = []
     for r in old:
         r = replay({"phrasing": 0, **r})
-        passed, reason, error = score(qs[r["id"]], con, r["sql"]) if r["sql"] is not None \
+        passed, reason, error = score(qs[r["id"]], con, r["sql"], r["answer_text"]) if r["sql"] is not None \
             else (False, "no answer (E1)", None)
         g = grades.get((r["id"], r["phrasing"], r["run"]))
         if passed is None and g:

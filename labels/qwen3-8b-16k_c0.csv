@@ -54,5 +54,5 @@ q50_providers_99214_latest,0,1,false,D2,,uses 2023 as the most recent year
 q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
 q52_allowed_99214,1,1,false,L3,P1,unweighted average of averages; prose gives another figure ($131.52)
 q55_top5_codes_latest,0,1,false,D2,,uses the 2023 mart for the most recent year
-q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart for the most recent year
+q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart for the latest year
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states

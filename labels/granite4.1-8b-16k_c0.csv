@@ -22,7 +22,6 @@ q14_nonpar_markup_ratio,0,1,false,L3,,averages row-level ratios
 q14_nonpar_markup_ratio,1,1,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher
 q15_lowest_pay_state_99213,0,1,false,L2,L3,"territory counted as a state; MP described as Washington, D.C."
 q15_lowest_pay_state_99213,1,1,false,L2,L3,territory counted as a state (MP); unweighted average
-q16_np_change_last_year,0,1,false,H1,,"prose change ($1.06B, about 18%) is right; SQL returns one row per year"
 q16_np_change_last_year,1,1,false,L3,,sums averages and multiplies by row count
 q17_latest_total_payment,0,1,false,L3,,sums per-service averages ($812M vs $97.3B)
 q17_latest_total_payment,1,1,false,E2,L3,filters the mart on a year column it doesn't have; prose repeats the sum of averages
@@ -78,12 +77,12 @@ q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.
 q52_allowed_99214,1,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
 q53_np_share_2024,0,1,false,D2,,uses the 2023 mart for 2024
 q53_np_share_2024,1,1,false,D2,,uses the 2023 mart for 2024
-q54_states_over_20k_providers,1,1,false,H1,,prose count (22) is right; SQL lists the states
-q55_top5_codes_latest,1,1,false,I1,L3,reads highest-paid as highest average per service; the wording allows it
+q54_states_over_20k_providers,0,1,false,P1,,SQL returns 22; the answer says 23
+q55_top5_codes_latest,1,1,false,L3,,sums per-service averages
 q56_specialty_services_per_provider,1,1,false,E1,,never answered
 q57_rural_share_99214,0,1,false,S1,L3,"filters on RUCA description 'Rural', which doesn't exist"
 q57_rural_share_99214,1,1,false,L2,P1,one RUCA description only; prose gives another figure (7.13%)
 q58_states_99213_over_65,0,1,false,S3,L3,"uses the allowed amount, so nearly every code passes"
 q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
 q60_overall_markup_2023,0,1,false,L3,,averages row-level ratios
-q60_overall_markup_2023,1,1,false,E2,S1,uses a mart-only column on the raw table
+q60_overall_markup_2023,1,1,false,E2,P1,filters the mart on a year column it doesn't have; prose gives 3.93

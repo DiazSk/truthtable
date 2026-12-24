@@ -13,6 +13,7 @@ flight. Errors talking to the model stop the run instead of being recorded: an o
 agent failure.
 """
 import argparse
+import functools
 import json
 import os
 import shlex
@@ -20,13 +21,18 @@ import subprocess
 import time
 
 from truthtable.agents import run_agent, schema_ddl
-from truthtable.compare import check
+from truthtable.compare import check, check_prose
 from truthtable.suite import load
 from truthtable.warehouse import connect, run_sql
 
 
-def score(q, con, sql):
-    """Result score (PLAN.md §3.1). Returns (passed, reason, error)."""
+@functools.lru_cache(maxsize=None)
+def _gold(con, sql):
+    return run_sql(con, sql)[:2]
+
+
+def score(q, con, sql, answer):
+    """Result score, then the written answer for scalars (PLAN.md §3.1). Returns (passed, reason, error)."""
     if q["type"] == "unanswerable":
         return None, "rubric", None
     if not sql:
@@ -35,8 +41,14 @@ def score(q, con, sql):
         got = run_sql(con, sql)[:2]
     except Exception as e:
         return False, "final SQL failed", f"{type(e).__name__}: {e}"
-    golds = [run_sql(con, g)[:2] for g in q["gold"]]
+    golds = [_gold(con, g) for g in q["gold"]]
     ok, why = check(q["type"], golds, got, k=q.get("k"), rank_col=q.get("rank_col"), unit=q.get("unit"))
+    if q["type"] == "scalar" and answer:
+        said = check_prose(golds, got, answer, q.get("unit"))
+        if ok and said is False:
+            return False, "right SQL, but the written answer gives a different number", None
+        if not ok and said and got[1]:
+            return True, "ok (written answer; the SQL returns its parts)", None
     return ok, why, None
 
 
@@ -92,7 +104,7 @@ def main():
                 res = run_cmd(a.cmd, question, context, a.db) if a.cmd else \
                     run_agent(con, question, context, model=a.model, base_url=a.base_url, api_key=api_key)
                 seconds = round(time.monotonic() - t, 1)
-                passed, reason, error = score(q, con, res["sql"]) if res["sql"] is not None \
+                passed, reason, error = score(q, con, res["sql"], res["answer_text"]) if res["sql"] is not None \
                     else (False, "no answer (E1)", None)
                 f.write(json.dumps({"id": q["id"], "phrasing": ph, "question": question, "model": a.model, "context": ctx_name, "run": run,
                                     "pass": passed, "reason": reason, "error": error, "sql": res["sql"],

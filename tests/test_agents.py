@@ -82,3 +82,23 @@ def test_never_submitting_is_no_answer(con, monkeypatch):
     _script(monkeypatch, [_call("list_tables")] * 3)
     res = agents.run_agent(con, "q?", "", model="m", base_url="u", max_steps=3)
     assert res["sql"] is None and res["answer_text"] is None and res["steps"] == 3
+
+
+def test_malformed_tool_call_costs_a_step_but_an_outage_stops_the_run(con, monkeypatch):
+    import io
+    import urllib.error
+
+    replies = ["error parsing tool call: invalid character '$' in string escape code",  # gpt-oss via Ollama
+               {"choices": [{"message": {"role": "assistant", "content": "It is 42."}}]}, "out of memory"]
+
+    def urlopen(req, timeout):
+        r = replies.pop(0)
+        if isinstance(r, str):
+            raise urllib.error.HTTPError("u", 500, "Internal Server Error", {}, io.BytesIO(r.encode()))
+        return io.BytesIO(json.dumps(r).encode())
+    monkeypatch.setattr(agents.urllib.request, "urlopen", urlopen)
+    res = agents.run_agent(con, "q?", "", model="m", base_url="http://u")
+    assert (res["answer_text"], res["steps"]) == ("It is 42.", 2)
+    assert "not valid JSON" in res["messages"][3]["content"]
+    with pytest.raises(RuntimeError, match="out of memory"):
+        agents.run_agent(con, "q?", "", model="m", base_url="http://u")

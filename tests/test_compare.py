@@ -120,3 +120,22 @@ def test_scalar_answer_is_the_first_row():  # ranked lists with the answer on to
     assert compare(gold, (["state", "pay"], [("CA", 12.8), ("FL", 9.7), ("TX", 7.4)]))[0]
     assert not compare(gold, (["state", "pay"], [("FL", 9.7), ("CA", 12.8)]))[0]
     assert not compare(gold, (["state"], []))[0]
+
+
+def test_written_answer_credits_right_shape_misses_only():
+    from truthtable.compare import check_prose
+    def said(gold, rows, text, unit=None):
+        return check_prose([(["g"], [(gold,)])], (["x"], rows), text, unit)
+    assert said(66, [(2023, 6405), (2024, 6471)], "It rose by 66 codes, from 6,405 to 6,471.")            # q24
+    assert said(18.4934, [(2023, 5.69e9), (2024, 6.75e9)], "Up about $1.05 billion (+18.5%).", "percent")  # q16
+    assert said(21.669, [("I", .7833), ("O", .21669)], "Organizations got 21.7%.", "percent")             # q35
+    assert not said(1207401, [(1206381,)], "About 1.21 million providers.")     # q25: a wrong value, rounded
+    assert said(22, [("CA", 90000)] * 22, "23 states had more than 20,000.") is False                     # q54
+    assert said(5, [(5,)], "Half billed five codes in 2023.") is None
+    assert check_prose([(["g"], [("CA",)])], (["x"], [("06",)]), "California, $1.31B") is None
+
+
+def test_money_in_billions_matches():  # Claude on q03
+    gold = (["s", "pay"], [("A", 7784123456.0), ("B", 7012345678.0)])
+    assert check("topk", [gold], (["s", "bn"], [("A", 7.78), ("B", 7.01)]), k=2, rank_col="pay")[0]
+    assert not check("topk", [gold], (["s", "bn"], [("A", 7.78), ("B", 7.21)]), k=2, rank_col="pay")[0]

@@ -24,7 +24,6 @@ q21_denied_claims_99214,1,1,true,,,says the data has no denials
 q22_avg_office_visit_2023,0,1,false,D1,,office visit read as place_of_srvc = 'O' (weighted): $29.45
 q22_avg_office_visit_2023,1,1,false,D1,L3,"office services excluding drugs, unweighted: $66.91"
 q25_providers_latest_year,1,1,false,L2,,"adds participation filter: 1,206,381 vs 1,207,401"
-q26_largest_state_increase,1,1,false,H1,P1,prose names California (SQL returns FIPS code 06) but overstates the dollars 10x
 q29_cardiologist_avg_payment,0,1,false,S1,I3,"filters on 'cardiologist', then says the data has none"
 q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
 q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state

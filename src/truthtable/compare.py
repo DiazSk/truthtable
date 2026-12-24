@@ -4,6 +4,7 @@ A result is (column_names, rows). Columns are matched by values, not names, and 
 agent columns are allowed. Entry point: check().
 """
 import math
+import re
 from numbers import Number
 
 REL = 1e-4  # ~4 significant figures
@@ -87,8 +88,7 @@ def compare(gold, got, ordered=False):
     arows = got[1]
     if len(gcols) == 1 and len(grows) == 1 and arows:  # scalar: the answer is the agent's first row
         # Extra rows are allowed like extra columns: a ranked list with the answer on top is right.
-        # ponytail: a year series or breakdown with the asked value lower down still fails; the
-        # prose answer score (PLAN.md §3.1) is what credits those.
+        # A year series or breakdown with the asked value lower down fails here; check_prose credits it.
         g = grows[0][0]
         if any(same(g, v) for v in arows[0]):
             return True, "ok"
@@ -135,6 +135,44 @@ def _scale(result, factor):
     return cols, [tuple(float(v) * factor if _num(v) else v for v in r) for r in rows]
 
 
+_UNITS = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "bn": 1e9, "billion": 1e9}
+_NUMBER = re.compile(r"(\d{1,3}(?:[,\u202f\u00a0]\d{3})+|\d+)(\.\d+)?(?:\s*(thousand|million|billion|bn|[kmb])\b)?", re.I)
+
+
+def _written(text):
+    """Numbers in an answer as (value, unit multiplier, decimals shown, significant digits), minus the data's years."""
+    for whole, frac, unit in _NUMBER.findall(text):
+        digits = re.sub(r"\D", "", whole)
+        if frac or unit or digits not in ("2023", "2024"):
+            yield float(digits + frac), _UNITS.get(unit.lower(), 1), max(len(frac) - 1, 0), len((digits + frac[1:]).lstrip("0"))
+
+
+def check_prose(golds, got, text, unit=None):
+    """Answer score for a numeric scalar: does the written answer state the gold value?
+
+    True: it does, and the number isn't just the SQL's own wrong value rounded until it looks right
+    ("1.21 million" for 1,206,381 when gold is 1,207,401). False: it gives numbers and none is gold.
+    None: can't tell (gold is text, or the answer has no numbers).
+    """
+    values = [g[1][0][0] for g in golds]
+    if not all(map(_num, values)):
+        return None
+
+    scales = (1, 100, 0.01) if unit == "percent" else (1,)
+
+    def says(n, target, min_digits):
+        v, mult, decimals, digits = n
+        return any(math.isclose(v, x, rel_tol=REL) or (digits >= min_digits and round(x, decimals) == v)
+                   for x in (abs(float(target)) / mult * f for f in scales))
+
+    numbers = list(_written(text))
+    wrong = [c for row in got[1][:1000] for c in row if _num(c)
+             and not any(same(v, float(c) * f) for v in values for f in scales)]
+    if any(says(n, v, 2) and not any(says(n, c, 2) for c in wrong) for n in numbers for v in values):
+        return True
+    return False if numbers and not any(says(n, v, 1) for n in numbers for v in values) else None
+
+
 def check(qtype, golds, got, *, k=None, rank_col=None, unit=None):
     """Result score for one run.
 
@@ -159,4 +197,10 @@ def check(qtype, golds, got, *, k=None, rank_col=None, unit=None):
             if ok:
                 return True, "ok" if (i, note) == (0, "") else f"ok (accept[{i}]{note})"
             first_reason = first_reason or why
+        if any(_num(v) and abs(v) >= 1e6 for r in gold[1] for v in r):  # money shown in $ thousands/millions/billions
+            for f in (1e-3, 1e-6, 1e-9):
+                small = _scale(gold, f)
+                if (compare_topk(small, got, k, rank_col) if qtype == "topk"
+                        else compare(small, got, ordered=qtype == "ordered"))[0]:
+                    return True, f"ok (accept[{i}], in {1 / f:.0e})"
     return False, first_reason

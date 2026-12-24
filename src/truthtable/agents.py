@@ -5,6 +5,7 @@ hosts serve it, so one loop covers every model with no SDK.
 """
 import json
 import re
+import urllib.error
 import urllib.request
 
 from truthtable.warehouse import run_sql
@@ -71,8 +72,14 @@ def _chat(base_url, model, messages, api_key):
         f"{base_url.rstrip('/')}/chat/completions",
         data=json.dumps({"model": model, "messages": messages, "tools": TOOLS}).encode(),
         headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {api_key}"} if api_key else {})})
-    with urllib.request.urlopen(req, timeout=900) as r:
-        return json.load(r)["choices"][0]["message"]
+    try:
+        with urllib.request.urlopen(req, timeout=900) as r:
+            return json.load(r)["choices"][0]["message"]
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")
+        if "error parsing tool call" in body:  # Ollama's 500 for a model's malformed JSON: its mistake, not an outage
+            return {"role": "assistant", "content": "", "tool_error": body}
+        raise RuntimeError(f"HTTP {e.code} from the model server: {body[:500]}") from e
 
 
 def sql_in(text):
@@ -112,12 +119,14 @@ def run_agent(con, question, context, *, model, base_url, api_key=None, max_step
     messages = [{"role": "system", "content": SYSTEM + context}, {"role": "user", "content": question}]
     for step in range(1, max_steps + 1):
         msg = _chat(base_url, model, messages, api_key)
+        bad_call = msg.pop("tool_error", None)
         messages.append(msg)
         calls = msg.get("tool_calls") or []
         if not calls:
             if (final := final_answer(msg)) is not None:
                 return {**final, "steps": step, "messages": messages}
-            messages.append({"role": "user", "content": "Use the tools. When you have the answer, call submit_answer."})
+            messages.append({"role": "user", "content": f"Your tool call was not valid JSON. Send it again. {bad_call}"
+                             if bad_call else "Use the tools. When you have the answer, call submit_answer."})
             continue
         for c in calls:
             name, raw = c["function"]["name"], c["function"].get("arguments") or "{}"

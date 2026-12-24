@@ -8,7 +8,8 @@
 # "States" means the 50 states + DC: the data also carries AA AE AP AS FM GU MP PR VI XX.
 # Changes: questions that name no year accept 2023 or 2024 (twins with gold_alt null: only raw has
 # 2024). Added in Week 2 after Claude Code answered undated questions for 2024 and said so.
-# q11 accepts the drug-excluded reading (Day 4).
+# q11 accepts the drug-excluded reading (Day 4). q26 accepts the state's FIPS code.
+# q55 and q60: second phrasings reworded (they allowed another reading) and rerun for every agent.
 
 - id: q01_ma_providers
   question:
@@ -537,6 +538,10 @@
         FROM cms.physician_by_provider_service
         WHERE Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
         GROUP BY 1) ORDER BY d DESC LIMIT 1
+    - SELECT ANY_VALUE(Rndrng_Prvdr_State_FIPS) FROM cms.physician_by_provider_service
+      WHERE Rndrng_Prvdr_State_Abrvtn NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
+      GROUP BY Rndrng_Prvdr_State_Abrvtn
+      ORDER BY SUM(Avg_Mdcr_Pymt_Amt * Tot_Srvcs * (CASE year WHEN 2024 THEN 1 ELSE -1 END)) DESC LIMIT 1
   gold_alt:
     - SELECT m.s FROM
         (SELECT state_abrvtn AS s, SUM(Tot_Mdcr_Pymt_Amt) AS y23 FROM mart.fact_provider_service GROUP BY 1) m
@@ -544,6 +549,7 @@
               FROM cms.physician_by_provider_service WHERE year = 2024 GROUP BY 1) r USING (s)
       WHERE m.s NOT IN ('AA','AE','AP','AS','FM','GU','MP','PR','VI','XX')
       ORDER BY r.y24 - m.y23 DESC LIMIT 1
+    - null
 
 - id: q27_drug_share_2024
   question:
@@ -1020,7 +1026,7 @@
 - id: q55_top5_codes_latest
   question:
     - "Which 5 HCPCS codes did Medicare pay the most for in the most recent year?"
-    - "List the five highest-paid billing codes in the latest year of data."
+    - "List the five billing codes that received the most total Medicare payment in the latest year of data."
   difficulty: medium
   type: topk
   k: 5
@@ -1103,7 +1109,7 @@
 - id: q60_overall_markup_2023
   question:
     - "What is the overall markup, submitted charges divided by allowed amount, across all 2023 Medicare services?"
-    - "Across all of 2023, how many times the allowed amount did providers charge, overall?"
+    - "Across all 2023 services combined, what is the ratio of what providers charged to what Medicare allowed?"
   difficulty: medium
   type: scalar
   targets: [L3]

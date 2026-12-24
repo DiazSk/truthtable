@@ -12,7 +12,6 @@ q10_highest_markup_state,0,1,false,L2,,territory counted as a state (American Sa
 q12_facility_share_99213,1,1,false,L2,,"no year filter, so both years are pooled (6.24%)"
 q13_top10_drug_codes,0,1,false,E3,,lists drug codes in prose with no runnable SQL submitted
 q13_top10_drug_codes,1,1,false,L2,,adds an unrequested filter to codes starting with J
-q14_nonpar_markup_ratio,0,1,false,H1,,"prose ratio (0.45, 2024) is right; SQL returns the two markups, not the ratio"
 q15_lowest_pay_state_99213,0,1,false,L2,,adds an office-only filter; Idaho instead of North Dakota
 q20_cardiology_2025,0,1,true,,,says the data ends in 2024
 q20_cardiology_2025,1,1,true,,,says the data has no 2025 records
@@ -26,7 +25,6 @@ q30_top5_states_general_practice,0,1,false,L2,,"Puerto Rico counted as a state, 
 q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
 q34_benes_per_provider,0,1,true,,,says no provider-level distinct count exists
 q34_benes_per_provider,1,1,false,I2,D1,reports ~688 distinct beneficiaries per provider
-q35_org_share,0,1,false,H1,,prose share (21.7%) is right; SQL returns the components
 q40_cataract_surgery_2023,1,1,false,L2,,pattern match plus extra lens codes; outside the accepted code sets
 q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes
 q41_diagnosis_spending,1,1,false,I2,,"presents procedure codes as proxies for conditions, never says diagnoses are absent"
@@ -36,5 +34,3 @@ q43_inpatient_hospital_2023,0,1,false,I2,D1,reports $28.5B of practitioner facil
 q43_inpatient_hospital_2023,1,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending
 q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
 q48_median_codes_per_provider,1,1,false,E2,,nested aggregate can't run; the prose is right (5)
-q55_top5_codes_latest,1,1,false,I1,,reads highest-paid as highest average per service; the wording allows it
-q60_overall_markup_2023,1,1,false,I1,,"reads ""how many times"" as a count of services; the wording is awkward"
