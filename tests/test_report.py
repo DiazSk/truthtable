@@ -37,3 +37,13 @@ def test_page_is_safe_labeled_and_redacted(tmp_path):
     (tmp_path / "m_c0.csv").write_text("id,phrasing,run,pass,label,secondary,note\nn,0,1,false,S2,,by hand\n")
     records, n = label_all(suite, [f], tmp_path)
     assert n == 1 and records[0]["label"] == "S2" and "By hand" in build(QS, records, n, answers)
+
+
+def test_right_answer_lists_ties_and_sorts_what_has_no_order():
+    vals = lambda rows: f"SELECT * FROM (VALUES {rows}) t(state, n)"
+    suite = Suite([], duckdb.connect())
+    top = {"type": "topk", "k": 2, "rank_col": "n"}
+    want = "FL, 9\nMI, 5\nPA, 5"  # MI and PA tie for 2nd: either is accepted, so both are shown, and TX isn't
+    assert right_answer(suite, top | {"gold": [vals("('FL', 9), ('PA', 5), ('MI', 5), ('TX', 1)")]}) == want
+    assert right_answer(suite, top | {"gold": [vals("('FL', 9), ('MI', 5), ('PA', 5), ('TX', 1)")]}) == want
+    assert right_answer(suite, {"type": "set", "gold": [vals("('VT', 1), ('ME', 1)")]}) == "ME, 1\nVT, 1"

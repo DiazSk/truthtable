@@ -33,6 +33,12 @@ mkdir -p results && cp answers/qwen3-8b-16k_c2.jsonl results/check.jsonl   # res
 uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/check.jsonl labels/qwen3-8b-16k_c2.csv
 ```
 
+And this rebuilds the live report, the same file every time:
+
+```bash
+uv run python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb results/report.html answers/*.jsonl --labels labels --story suites/medicare/story.yaml
+```
+
 **Know this before you trust the ranking:**
 
 - **Claude is on both sides.** This project was built with Claude Code. Claude drafted the questions, the gold SQL and the
