@@ -24,7 +24,7 @@ NYC taxi trips needs only a 110 MB download.
    it is just the SQL's own wrong value rounded.
 4. **Failures get labeled** with the codes below, primary label first, by comparing the agent's SQL with
    the suite's own gold SQL. No model is involved.
-5. **The report card** is one HTML file laid out as a graded answer sheet: a row per question, a column per
+5. **The report card** is one HTML file that opens with plain-English results, then a graded answer sheet: a row per question, a column per
    agent, and a bubble per answer that opens what the agent said, the correct answer, and both queries.
 
 ## Quickstart

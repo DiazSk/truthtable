@@ -1,18 +1,37 @@
 # What the public Medicare report card says around the numbers (truthtable.report --story).
-title: Four AI agents sat the same exam on 19 million rows of Medicare data
-redact: '\b1\d{9}\b'   # provider IDs (NPIs)
+title: Can you trust AI with your company's numbers?
+intro: >-
+  Companies are starting to let AI answer questions about their data. To see how often it gets them right,
+  four AIs took the same test: 60 questions, each worded two ways, about what Medicare
+  (the US health insurance program mainly for people 65 and over) paid doctors and other providers. The right answers were worked out in advance.
+answer: >-
+  Not without testing it first. The best AI got nearly everything right, the weakest got most answers wrong,
+  and a wrong answer sounds just as sure as a right one.
 names: {claude-code-sonnet: Claude Code, gpt-oss-20b-16k: gpt-oss 20B, qwen3-8b-16k: Qwen3 8B, granite4.1-8b-16k: Granite 4.1 8B}
+about:
+  claude-code-sonnet: Paid, from Anthropic
+  gpt-oss-20b-16k: Free, from OpenAI
+  qwen3-8b-16k: Free, from Alibaba
+  granite4.1-8b-16k: Free, from IBM
+redact: '\b1\d{9}\b'   # provider IDs (NPIs)
 examples:
   - answer: q21_denied_claims_99214/1/granite4.1-8b-16k/c2
-    text: "Granite reported that **72 out of every 100 claims were denied**. The data has no record of denials."
+    asked: How often did Medicare refuse to pay for a common type of doctor's visit?
+    said: About 72 out of every 100.
+    truth: Nobody can tell from this data. It has no record of refused payments, so the AI made the number up.
   - answer: q10_highest_markup_state/0/qwen3-8b-16k/c0
-    text: "Qwen3 said **Arkansas** has the highest markup of any state. The code it found, AS, is American Samoa."
+    asked: In which state do providers' prices go furthest above what Medicare allows?
+    said: Arkansas.
+    truth: Alaska. The AI picked American Samoa, a US territory, then misread its code, “AS”, as Arkansas.
   - answer: q04_unique_benes_cardiology/0/qwen3-8b-16k/c0
-    text: "Qwen3 counted **36.8 million cardiology patients** by adding up a column that counts the same person many times."
+    asked: How many different patients did heart doctors treat?
+    said: 36.8 million.
+    truth: This data can't say. The AI added up each doctor's patient count, so anyone who saw two doctors was counted twice.
+sheet_note: 99213 and 99214 are Medicare's billing codes for two common office visits.
 caveats:
-  - Each score comes from one run. On 40 items repeated three times, the local models changed their result on 8% to 28% of items; Claude Code never did.
-  - All 16 answers on primary care are marked wrong because it has no official definition. Claude Code's were defensible, but they included pediatrics, which the test's accepted definitions don't.
-  - An AI model assigned the causes. A second AI model, working blind on 60 of them, agreed on 57. No human has audited them yet.
-  - Some scoring rules were fixed after early results came in. Every fix was applied to every agent.
-  - Claude Code is told today's date and the local models are not.
-  - The data is public, from the Centers for Medicare & Medicaid Services (2023 and 2024). This project is not affiliated with or endorsed by CMS. Provider IDs are removed from the answers shown here.
+  - Each score comes from taking the test once. When 40 of the 120 items were repeated three times, the free AIs changed their result on 8% to 28% of them. Claude Code never did.
+  - Every AI is marked wrong on “primary care” because it has no official definition. Claude Code's answers were reasonable, but they included children's doctors, which the test's accepted definitions don't.
+  - An AI sorted the wrong answers by cause. A second AI checked 60 of them without seeing the first one's choices and agreed on 57. No person has checked them yet.
+  - Some grading rules were corrected after early results came in. Every correction was applied to every AI.
+  - Claude Code is told today's date. The free AIs are not. They ran on a gaming laptop, and the 20B or 8B in their names is their size.
+  - The payment records are public, from the Centers for Medicare & Medicaid Services (2023 and 2024), which has no connection to this project. Provider ID numbers are removed from the answers shown here.

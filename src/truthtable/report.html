@@ -10,12 +10,20 @@ body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 Archivo
 main,header,footer{max-width:1240px;margin:0 auto;padding:0 32px}
 a{color:var(--form);text-underline-offset:3px}:focus-visible{outline:2px solid var(--form);outline-offset:2px}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
-h1{font-size:clamp(2.1rem,4.3vw,3.6rem);line-height:1.02;letter-spacing:-.025em;font-weight:750;font-stretch:88%;margin:0 0 24px;text-wrap:balance;max-width:21ch}
+h1{font-size:clamp(2.1rem,4.3vw,3.6rem);line-height:1.02;letter-spacing:-.025em;font-weight:750;font-stretch:88%;margin:0 0 24px;text-wrap:balance;max-width:16ch}
 h2{font-size:1.35rem;line-height:1.2;font-weight:700;margin:0 0 6px}
-header{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 64px;padding-top:56px;padding-bottom:48px;align-items:end}
-header p{margin:0 0 10px;max-width:60ch;font-size:1.08rem}
-.examples{list-style:none;margin:0;padding:0}.examples li{border-top:1px solid var(--rule);padding:12px 0}.examples li:last-child{border-bottom:1px solid var(--rule)}
-.examples a{color:inherit;text-decoration:none;display:block}.examples a:hover b{text-decoration:underline}.examples b{color:var(--red);font-weight:650}
+header{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px 80px;padding-top:56px;padding-bottom:56px;align-items:start}
+header p{margin:0 0 14px;max-width:56ch}.intro{font-size:1.2rem;line-height:1.45}.answer{font-weight:650;font-size:1.45rem;line-height:1.3;margin-bottom:22px!important;max-width:40ch!important}
+.c0{background:color-mix(in oklab,var(--form) 42%,var(--paper))}.c1{background:var(--pencil)}.c2{background:var(--form)}
+.scores{list-style:none;margin:0 0 14px;padding:0}.scores li{padding:12px 0 10px;border-top:1px solid var(--rule)}.scores li:last-child{border-bottom:1px solid var(--rule)}
+.scores p{margin:0 0 4px;font-size:1.05rem}.scores p span{color:var(--dim);font-size:.92rem;margin-left:6px}
+.row{display:flex;gap:12px;align-items:center;margin:3px 0}.row>span{flex:0 0 6.2em;font-size:.88rem;color:var(--dim)}.track{flex:1}.row>b{flex:0 0 2.8em}.row>b{font-weight:700;font-size:1.05rem;text-align:right}.bar{height:14px;border-radius:0 4px 4px 0}
+.examples{max-width:1240px;margin:0 auto;padding:0 32px 64px}.examples h2,.sheethead h2{font-size:1.7rem;letter-spacing:-.015em;font-stretch:90%;margin-bottom:14px}
+.examples ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px}
+.examples a{display:block;height:100%;color:inherit;text-decoration:none;border-top:2px solid var(--form);padding:14px 0 8px}.examples a:hover h3{text-decoration:underline;text-underline-offset:3px}
+.examples h3{font-size:1.02rem;line-height:1.3;font-weight:500;margin:0 0 12px;min-height:2.6em;text-wrap:pretty}.examples p{margin:0 0 12px;line-height:1.4}.examples p span{display:block;font-size:.88rem;color:var(--dim)}
+.said{color:var(--red);font-size:1.55rem;font-weight:700;font-stretch:88%;letter-spacing:-.01em;line-height:1.2!important}.said span{font-weight:400;font-stretch:100%;letter-spacing:0;line-height:1.5}
+.sheethead{max-width:1240px;margin:0 auto;padding:0 32px}.sheethead p{margin:0 0 8px;max-width:68ch}.sheethead h2{margin-bottom:8px}
 
 main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:36px;align-items:start}
 .sheet{border-collapse:collapse;width:100%}
@@ -53,6 +61,8 @@ aside{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:12px 4px 32
 .causes button{display:block;width:100%;padding:7px 0}.causes button:hover{text-decoration:underline;text-underline-offset:3px}
 .causes button span{display:none;color:var(--dim);font-size:.86rem;line-height:1.35;text-decoration:none}
 .causes [aria-pressed=true]{font-weight:700}.causes [aria-pressed=true] span{display:block;font-weight:400}
+.exact{border-collapse:collapse;font-size:.9rem;margin:14px 0 18px;width:100%}.exact th,.exact td{text-align:right;font-weight:400;padding:5px 0 5px 10px;border-bottom:1px solid var(--rule)}.exact th:first-child{text-align:left;padding-left:0}.exact thead th{color:var(--form);font-size:.84rem;vertical-align:bottom}
+footer details{margin-bottom:18px}footer summary{margin:0 0 10px}
 .small{font-size:.88rem;color:var(--dim);margin:0;max-width:62ch}
 #answer{display:none}.answering #answer{display:block}.answering #why{display:none}
 .back{color:var(--form);text-decoration:underline;text-underline-offset:3px;font-size:.9rem;margin-bottom:14px}
@@ -68,31 +78,36 @@ footer p,footer li{font-size:.95rem;max-width:62ch;margin:0 0 10px}footer ul{pad
 @media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}aside{position:static;order:-1;max-height:none;padding:0}
 .answering aside{position:fixed;inset:auto 0 0;z-index:5;max-height:68vh;background:var(--paper);border-top:2px solid var(--form);padding:16px 20px 28px;box-shadow:0 -12px 32px rgb(0 0 0/.18)}
 .answering{padding-bottom:68vh}}
-@media(max-width:760px){main,header,footer{padding-left:16px;padding-right:16px}header,footer{grid-template-columns:minmax(0,1fr)}header{padding-top:32px;padding-bottom:36px}
+@media(max-width:760px){main,header,footer,.examples,.sheethead{padding-left:16px;padding-right:16px}.examples ul{grid-template-columns:minmax(0,1fr)}.examples h3{min-height:0}header,footer{grid-template-columns:minmax(0,1fr)}header{padding-top:32px;padding-bottom:36px}
 .sheet,.sheet tbody{display:block}.sheet thead{display:contents}.sheet tr{display:grid;grid-template-columns:repeat($cols,minmax(0,1fr))}.sheet .who{grid-template-columns:repeat($agents,minmax(0,1fr));position:sticky;top:0;z-index:2;background:var(--paper)}
 .sheet .given th{position:static}.sheet .who th{position:static;height:auto;font-size:.8rem;font-stretch:72%}.sheet .who th[scope=row]:empty{display:none}.sheet th[scope=row]{grid-column:1/-1}.sheet thead th[scope=row]{padding:8px 0 0}
 .sheet tbody tr{padding-bottom:5px}.sheet tbody th{padding:7px 4px 1px 20px;font-size:.92rem}.sheet td{padding:0}.sheet .score th:not([scope=row]){font-size:1.35rem}.sheet thead th{padding-left:1px;padding-right:1px;font-size:.74rem}:root{--dot:16px}.b{margin:4px 1.5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<header><div><h1>$title</h1>$lede</div>$examples</header>
+<header><div><h1>$title</h1>$answer<p class=intro>$intro</p><p class=intro>$finding</p></div>
+<div><h2>Share of answers each AI got right</h2>$scores$notes</div></header>
+$examples
+<div class=sheethead><h2>The full answer sheet</h2><p>Every question, hardest first. A dot is a right answer and a red cross is a wrong one. Each AI has $ways marks per question, one for each way it was worded. Select a mark to read what the AI said. $sheet_note</p></div>
 <main>
-<section><p class=key><span><i class="b r"></i>Right</span><span><i class="b w" style="--n:0"><i></i></i>Wrong</span>$ungraded<span>Each question was asked in $wordings wordings, one bubble each. Select a bubble to read the answer.</span></p>
+<section><p class=key><span><i class="b r"></i>Right</span><span><i class="b w" style="--n:0"><i></i></i>Wrong</span>$ungraded</p>
 <table class=sheet id=sheet>$sheet</table></section>
 <aside aria-live=polite><div id=why>$causes</div>
 <div id=answer><button class=back id=back>Close this answer</button><h2 id=q></h2><p class=small id=asked></p><p id=verdict></p>
-<h3>What the agent said</h3><p id=said></p><h3>Correct answer</h3><p id=right></p><div id=noted><h3>What happened</h3><p id=note></p></div>
-<details><summary>Compare the SQL</summary><h3>Agent's SQL</h3><pre id=sql></pre><h3>Correct SQL</h3><pre id=gold></pre></details></div></aside>
+<h3>What the AI said</h3><p id=said></p><h3>Right answer</h3><p id=right></p>
+<details><summary>Technical details</summary><div id=noted><h3>Diagnosis</h3><p id=note></p></div><h3>The AI's SQL</h3><pre id=sql></pre><h3>Correct SQL</h3><pre id=gold></pre></details></div></aside>
 </main>
-<footer><section><h2>How it was graded</h2><p>Each agent got the same tools: list the tables, describe one, run a read-only query, submit an answer. The harness ran the submitted SQL again and compared its result with a known correct one. $source</p>
-<p>The range under each score is its 95% confidence interval. When two ranges overlap a lot, the difference may be chance.</p><p>Made with <a href="https://github.com/DiazSk/truthtable">truthtable</a>, an open-source test harness for AI data agents.</p></section>$caveats</footer>
+<footer><section><h2>How the test worked</h2><p>Each AI could look through the data and run searches on it, then had to give an answer and show the search behind it. The answer counted only if it matched the right one.</p>
+<p>Small differences between scores can be luck.</p>
+<details><summary>For technical readers</summary><p>Every agent got the same four tools: list tables, describe a table, run read-only SQL, submit an answer. The harness re-ran the submitted SQL and compared results, not query text. $source</p>$exact</details>
+<p>Made with <a href="https://github.com/DiazSk/truthtable">truthtable</a>, a free, open-source tool for testing AI on your own data.</p></section>$caveats</footer>
 <script type="application/json" id=data>$data</script>
 <script>
-const $$=id=>document.getElementById(id),D=JSON.parse($$('data').textContent),B=[...$$('sheet').querySelectorAll('button')],P=[...document.querySelectorAll('#why button')]
+const $$=id=>document.getElementById(id),D=JSON.parse($$('data').textContent),B=[...$$('sheet').querySelectorAll('button')],P=[...document.querySelectorAll('#why [data-l]')]
 const key=a=>[D.q[a.q].id,a.p,a.m,a.c].join('/')
 function show(i,move){const a=D.a[i],q=D.q[a.q]
  $$('q').textContent=a.t;$$('asked').textContent=D.m[a.m]+(D.c[a.c]?', '+D.c[a.c].toLowerCase():'')
- $$('verdict').textContent=a.ok===true?'Right':a.ok===false?'Wrong: '+D.l[a.l].toLowerCase():'Not graded yet';$$('verdict').className=a.ok===false?'bad':''
- $$('said').textContent=a.a||'It never submitted an answer.';$$('right').textContent=q.right;$$('noted').hidden=!a.n;$$('note').textContent=a.n
+ $$('verdict').textContent=a.ok===true?'Right':a.ok===false?'Wrong. '+D.l[a.l][0]+'.':'Not graded yet';$$('verdict').className=a.ok===false?'bad':''
+ $$('said').textContent=a.a||'It never submitted an answer.';$$('right').textContent=q.right;$$('note').textContent=[a.ok===false?D.l[a.l][1]:'',a.n].filter(Boolean).join(' ');$$('noted').hidden=!$$('note').textContent
  $$('sql').textContent=a.s||'None submitted.';$$('gold').textContent=q.gold
  document.body.classList.add('answering')  // first: on phones this changes the page height, so scroll after it
  B.forEach(b=>{const on=+b.dataset.i===i;b.toggleAttribute('aria-current',on);b.tabIndex=on?0:-1;if(on&&move){b.focus({preventScroll:true});b.scrollIntoView({block:innerWidth>1020?'center':'start'})}})
@@ -105,5 +120,5 @@ $$('sheet').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.
 $$('sheet').onkeydown=e=>{const b=e.target.closest('button'),w=B.length/$$('sheet').tBodies[0].rows.length,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:w,ArrowUp:-w}[e.key];if(!b||!d)return
  e.preventDefault();const n=B[B.indexOf(b)+d];if(n){B.forEach(x=>x.tabIndex=x===n?0:-1);n.focus();if(document.body.classList.contains('answering'))show(+n.dataset.i)}}
 $$('back').onclick=close;document.onkeydown=e=>{if(e.key==='Escape')close()}
-P.forEach(p=>p.onclick=()=>filter(p.dataset.l));B.forEach((b,i)=>b.tabIndex=i?-1:0);addEventListener('hashchange',fromHash);fromHash()
+P.forEach(p=>p.onclick=()=>filter(p.dataset.l));if($$('more'))$$('more').onclick=()=>{$$('rare').hidden=false;$$('more').remove()};B.forEach((b,i)=>b.tabIndex=i?-1:0);addEventListener('hashchange',fromHash);fromHash()
 </script></html>

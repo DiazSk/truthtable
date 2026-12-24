@@ -31,9 +31,9 @@ def test_page_is_safe_labeled_and_redacted(tmp_path):
     answers = {"n": right_answer(suite, QS[0])}
     assert answers == {"n": "3"}
     records, n = label_all(suite, [f])
-    page = build(QS, records, n, answers, {"redact": r"\b1\d{9}\b", "title": "A < B", "examples": [{"answer": "n/0/m/c0", "text": "It said **9**"}]})
+    page = build(QS, records, n, answers, {"redact": r"\b1\d{9}\b", "title": "A < B", "examples": [{"answer": "n/0/m/c0", "asked": "How many?", "said": "Nine <b>", "truth": "Three."}]})
     assert n == 0 and "</script><b>ID" not in page and "\\u003c/script>\\u003cb>ID [removed]" in page and "1234567890" not in page
-    assert "A &lt; B" in page and "<b>9</b>" in page and "Not graded yet</span>" in page
+    assert "A &lt; B" in page and "Nine &lt;b&gt;" in page and "Not graded yet</span>" in page
     (tmp_path / "m_c0.csv").write_text("id,phrasing,run,pass,label,secondary,note\nn,0,1,false,S2,,by hand\n")
     records, n = label_all(suite, [f], tmp_path)
     assert n == 1 and records[0]["label"] == "S2" and "By hand" in build(QS, records, n, answers)
