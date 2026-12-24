@@ -107,14 +107,20 @@ def compare(gold, got, ordered=False):
     return ok, "ok" if ok else "row values differ"
 
 
-def compare_topk(gold, got, k, rank_col):
-    """gold = the top k rows plus every row tied with the k-th, ordered best-first.
+def top_rows(gold, k, rank_col):
+    """The first k rows of a best-first gold result, plus any tied with the k-th."""
+    r, rows = gold[0].index(rank_col), gold[1]
+    return [x for i, x in enumerate(rows) if i < k or x[r] == rows[k - 1][r]]
 
-    Passes if the agent returns between k and len(gold) rows, all drawn from gold, whose
+
+def compare_topk(gold, got, k, rank_col):
+    """gold = rows ordered best-first; anything below the k-th row and its ties is ignored.
+
+    Passes if the agent returns at least k rows, all from the top k and its ties, whose
     rank_col values run in gold's order. So any tie-break at the boundary is accepted, and so
-    is returning every tied row.
+    is returning every tied row. Listing further down the ranking isn't.
     """
-    gcols, grows = gold
+    gcols, grows = gold = gold[0], top_rows(gold, k, rank_col)
     arows = got[1]
     if not k <= len(arows) <= len(grows):
         return False, f"row_count {len(arows)} not in [{k}, {len(grows)}]"

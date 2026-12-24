@@ -26,7 +26,7 @@ from string import Template
 import yaml
 
 from truthtable.classify import Suite, classify
-from truthtable.compare import _rowkey, same
+from truthtable.compare import _rowkey, top_rows
 from truthtable.run import read_labels
 from truthtable.suite import load
 from truthtable.warehouse import connect, run_sql
@@ -111,8 +111,7 @@ def right_answer(suite, q):
         return ", or ".join(dict.fromkeys(show(rows[0][0]) + unit for rows in tables))
     cols, found, *_ = run_sql(suite.con, q["gold"][0])
     if q["type"] == "topk":  # list everything tied with the k-th row, since any of it is accepted
-        r, k = cols.index(q["rank_col"]), q["k"]
-        found = [x for i, x in enumerate(found) if i < k or same(x[r], found[k - 1][r])]
+        r, found = cols.index(q["rank_col"]), top_rows((cols, found), q["k"], q["rank_col"])
         found = [x for _, tied in groupby(found, key=lambda x: x[r]) for x in sorted(tied, key=_rowkey)]
     elif q["type"] == "set":  # the database returns these in any order
         found = sorted(found, key=_rowkey)

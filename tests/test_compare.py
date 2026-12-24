@@ -73,6 +73,12 @@ def test_topk_accepts_all_tied_rows():
     assert compare_topk(TOP, (TOP[0], TOP[1]), 5, "pay")[0]
 
 
+def test_topk_gold_may_list_everything_but_the_answer_may_not():
+    whole = TOP[0], [*TOP[1], ("G", 50), ("H", 40)]
+    assert compare_topk(whole, TOP, 5, "pay")[0]  # the top 5 with its tie
+    assert not compare_topk(whole, whole, 5, "pay")[0]
+
+
 def test_topk_wrong_order_fails():
     rows = _top(("B", 90), ("A", 100), ("C", 80), ("D", 70), ("E", 60))
     assert compare_topk(TOP, rows, 5, "pay") == (False, "wrong order")
