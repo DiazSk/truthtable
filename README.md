@@ -5,7 +5,8 @@ questions with known answers, and sort every failure by root cause: wrong table,
 wrong metric, stale data, invented column, confident answer to an unanswerable question.
 
 **Status: early.** The harness runs end to end on a 19M-row Medicare warehouse with Claude Code and
-three local models. An automatic failure classifier and an HTML report are next.
+three local models, labels failures by rule, and writes an HTML report card. A second, smaller suite on
+NYC taxi trips needs only a 110 MB download.
 
 ## How it works
 
@@ -21,7 +22,10 @@ three local models. An automatic failure classifier and an HTML report are next.
    For single numbers the written answer counts too: right SQL with a different number in the prose
    fails, and a right number whose SQL returns only its parts (one row per year, say) passes, unless
    it is just the SQL's own wrong value rounded.
-4. **Failures get labeled** with the codes below, primary label first.
+4. **Failures get labeled** with the codes below, primary label first, by comparing the agent's SQL with
+   the suite's own gold SQL. No model is involved.
+5. **The report card** is one HTML file: scores with 95% intervals, causes by agent, and every wrong
+   answer next to the correct SQL.
 
 ## Quickstart
 
@@ -32,6 +36,29 @@ git clone https://github.com/DiazSk/truthtable.git && cd truthtable
 uv sync
 uv run pytest -q                      # no data or model needed
 ```
+
+### First report card: NYC taxi
+
+Two months of trips (110 MB, downloaded by the build script), 12 questions, 24 items. This uses Claude
+Code on your own plan; any agent below works too.
+
+```bash
+uv run suites/nyc_taxi/build_warehouse.py
+uv run python -m truthtable.suite suites/nyc_taxi/questions.yaml taxi.duckdb   # every gold pair must agree
+uv run python -m truthtable.run suites/nyc_taxi/questions.yaml taxi.duckdb results/taxi_haiku.jsonl \
+  --model claude-code-haiku --cmd "python -m truthtable.claude_code --model haiku"
+uv run python -m truthtable.report suites/nyc_taxi/questions.yaml taxi.duckdb report.html results/taxi_haiku.jsonl
+```
+
+Unanswerable questions show as ungraded until you grade them: write a CSV with
+`id,phrasing,run,pass,label,secondary,note` and pass it to `truthtable.rescore` (below).
+
+### Use your own data
+
+A suite is two things: a DuckDB file, and a `questions.yaml` like
+[suites/nyc_taxi/questions.yaml](suites/nyc_taxi/questions.yaml). DuckDB can read Parquet, CSV, Postgres,
+MySQL and SQLite into that file. Write each correct answer as SQL twice, by two different routes: on the
+taxi suite that check caught a wrong answer of ours, caused by a few trips dated 2009.
 
 ### Build the Medicare warehouse
 
@@ -83,6 +110,13 @@ Rescore later against the current gold and hand grades, without calling the mode
 uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl labels/qwen3-8b-16k_c0.csv
 ```
 
+Label the failures and build the report card (add `--labels labels` to use the published labels):
+
+```bash
+uv run python -m truthtable.classify suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl
+uv run python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb report.html results/*.jsonl
+```
+
 ## Failure codes
 
 | Code | Failure | Code | Failure |
@@ -100,6 +134,12 @@ uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duck
 Labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note`). They were assigned
 by Claude; a second model, labeling a random 60 of the first-run failures blind from the same codebook, agreed
 on 57 (Cohen's kappa 0.94). Runs 2 and 3 cover a random 40-item subset and have one annotator. Both annotators are AI models and no human has audited the labels yet.
+
+**How good is the classifier?** Its rules were written on the failures of 30 Medicare questions, then frozen and
+run once on the other 30: it gave the same primary label as the labels file on 186 of 225 (82.7%, kappa 0.79),
+against 92% on the half it was written on. Fixes made after that test bring it to 191 of 225 (84.9%), which no longer counts as held out.
+The same AI model wrote the labels and the rules and had seen every failure while labeling, so treat the
+82.7% as optimistic. It is weakest on ambiguous terms ("office visit", "primary care").
 
 ## Data
 

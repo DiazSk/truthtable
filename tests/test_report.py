@@ -1,0 +1,35 @@
+import duckdb
+
+from truthtable.classify import Suite
+from truthtable.report import build, consistency, label_all, wilson
+
+QS = [{"id": "n", "type": "scalar", "question": ["How many?", "Count?"], "gold": ["SELECT COUNT(*) FROM t"], "gold_alt": [None]}]
+
+
+def rec(run, passed, answer="x", sql="SELECT 1"):
+    return {"id": "n", "phrasing": 0, "question": "How many?", "model": "m", "context": "c0", "run": run, "pass": passed,
+            "reason": "expected 3, got 1", "error": None, "sql": sql, "answer_text": answer}
+
+
+def test_wilson_and_consistency():
+    lo, hi = wilson(116, 120)
+    assert round(lo, 3) == 0.917 and round(hi, 3) == 0.987
+    assert wilson(0, 0) == (0.0, 1.0)
+    assert consistency([rec(1, True), rec(2, True)]) == (1, 1)
+    assert consistency([rec(1, True), rec(2, False)]) == (0, 1)
+    assert consistency([rec(1, True)]) == (0, 0)
+
+
+def test_page_escapes_agent_text_and_prefers_label_files(tmp_path):
+    import json
+    con = duckdb.connect()
+    con.execute("CREATE TABLE t AS SELECT range AS i FROM range(3)")
+    f = tmp_path / "m_c0.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in [rec(1, False, "<script>alert(1)</script>"), rec(2, True), {**rec(1, None), "phrasing": 1}]))
+    suite = Suite(QS, con)
+    records, n = label_all(suite, [f])
+    page = build(QS, records, n, "T")
+    assert n == 0 and "<script>alert" not in page and "&lt;script&gt;alert" in page and "+1 ungraded" in page
+    (tmp_path / "m_c0.csv").write_text("id,phrasing,run,pass,label,secondary,note\nn,0,1,false,S2,,by hand\n")
+    records, n = label_all(suite, [f], tmp_path)
+    assert n == 1 and records[0]["label"] == "S2" and "by hand" in build(QS, records, n, "T")

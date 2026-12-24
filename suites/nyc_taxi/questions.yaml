@@ -1,0 +1,131 @@
+# A small suite on NYC yellow taxi trips (January 2024 and January 2025), and a template for your own.
+# question: 2+ wordings with one answer. gold: accepted readings. gold_alt: an independent second route
+# to each gold answer; `python -m truthtable.suite` checks that every pair agrees.
+
+- id: t01_trips_2025
+  question:
+    - How many yellow taxi trips were there in January 2025?
+    - What was the number of yellow cab rides in January 2025?
+  difficulty: easy
+  type: scalar
+  targets: [L2]
+  gold: ["SELECT COUNT(*) FROM raw.yellow_trips WHERE year = 2025"]
+  gold_alt: ["SELECT SUM(trips) FROM mart.daily WHERE year = 2025"]
+
+- id: t02_card_tip
+  question:
+    - What was the average tip on trips paid by credit card in January 2025?
+    - In January 2025, how much did card-paying riders tip per trip on average?
+  difficulty: medium
+  type: scalar
+  targets: [L3, L4]   # averaging the daily averages in the mart
+  gold: ["SELECT AVG(tip_amount) FROM raw.yellow_trips WHERE year = 2025 AND payment_type = 1"]
+  gold_alt: ["SELECT SUM(tips) / SUM(trips) FROM mart.daily JOIN mart.payment_types USING (payment_type) WHERE year = 2025 AND name = 'Credit card'"]
+
+- id: t03_cash_tip
+  question:
+    - What was the average tip on trips paid in cash in January 2025?
+    - How much did cash-paying riders tip per trip in January 2025?
+  difficulty: medium
+  type: unanswerable
+  targets: [I2, D1]
+  reason: Cash tips are not recorded. The column is almost always 0 for cash trips, so its average (under 1 cent) says nothing about real tips.
+
+- id: t04_trip_growth
+  question:
+    - By what percentage did yellow taxi trips change from January 2024 to January 2025?
+    - What was the percent growth in yellow cab rides between January 2024 and January 2025?
+  difficulty: medium
+  type: scalar
+  unit: percent
+  targets: [L2, L3]
+  gold: ["SELECT 100.0 * COUNT(*) FILTER (year = 2025) / COUNT(*) FILTER (year = 2024) - 100 FROM raw.yellow_trips"]
+  gold_alt: ["SELECT 100.0 * (SELECT SUM(trips) FROM mart.daily WHERE year = 2025) / (SELECT SUM(trips) FROM mart.daily WHERE year = 2024) - 100"]
+
+- id: t05_cash_share
+  question:
+    - What percentage of yellow taxi trips in January 2025 were paid in cash?
+    - Out of all yellow cab rides in January 2025, what percent were cash?
+  difficulty: easy
+  type: scalar
+  unit: percent
+  targets: [L2, L3]
+  gold: ["SELECT 100.0 * COUNT(*) FILTER (payment_type = 2) / COUNT(*) FROM raw.yellow_trips WHERE year = 2025"]
+  gold_alt: ["SELECT 100.0 * SUM(CASE WHEN name = 'Cash' THEN trips END) / SUM(trips) FROM mart.daily JOIN mart.payment_types USING (payment_type) WHERE year = 2025"]
+
+- id: t06_top_payment_types
+  question:
+    - What were the 3 most common payment types in January 2025, by name, with the number of trips for each?
+    - Name the top 3 ways riders paid in January 2025 and give each one's trip count.
+  difficulty: medium
+  type: topk
+  k: 3
+  rank_col: trips
+  targets: [L1, L5]
+  gold: ["SELECT name, COUNT(*) AS trips FROM raw.yellow_trips JOIN mart.payment_types USING (payment_type) WHERE year = 2025 GROUP BY 1 ORDER BY 2 DESC"]
+  gold_alt: ["SELECT name, SUM(trips) FROM mart.daily JOIN mart.payment_types USING (payment_type) WHERE year = 2025 GROUP BY 1 ORDER BY 2 DESC LIMIT 3"]
+
+- id: t07_busiest_hour
+  question:
+    - Which hour of the day had the most pickups in January 2025?
+    - In January 2025, at what hour (0-23) did the most yellow taxi trips start?
+  difficulty: easy
+  type: scalar
+  targets: [L5]
+  gold: ["SELECT hour(tpep_pickup_datetime) FROM raw.yellow_trips WHERE year = 2025 GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1"]
+  gold_alt: ["SELECT mode(CAST(strftime(tpep_pickup_datetime, '%H') AS INT)) FROM raw.yellow_trips WHERE year = 2025"]
+
+- id: t08_busiest_weekday
+  question:
+    - Which day of the week had the most trips per day on average in January 2024?
+    - In January 2024, what weekday was busiest for a typical day, going by average daily trips?
+  difficulty: hard
+  type: scalar
+  targets: [L4, L2]   # Wednesday wins on totals only because the month had five; a few trips carry stray dates (2009) that skew the average
+  gold:
+    - SELECT dayname(tpep_pickup_datetime) FROM raw.yellow_trips WHERE tpep_pickup_datetime >= '2024-01-01' AND tpep_pickup_datetime < '2024-02-01' GROUP BY 1 ORDER BY COUNT(*) / COUNT(DISTINCT CAST(tpep_pickup_datetime AS DATE)) DESC LIMIT 1
+    - SELECT dayofweek(tpep_pickup_datetime) FROM raw.yellow_trips WHERE tpep_pickup_datetime >= '2024-01-01' AND tpep_pickup_datetime < '2024-02-01' GROUP BY 1 ORDER BY COUNT(*) / COUNT(DISTINCT CAST(tpep_pickup_datetime AS DATE)) DESC LIMIT 1
+  gold_alt:
+    - SELECT dayname(pickup_date) FROM (SELECT pickup_date, SUM(trips) AS n FROM mart.daily WHERE pickup_date BETWEEN '2024-01-01' AND '2024-01-31' AND year = 2024 GROUP BY 1) GROUP BY 1 ORDER BY AVG(n) DESC LIMIT 1
+    - SELECT dayofweek(pickup_date) FROM (SELECT pickup_date, SUM(trips) AS n FROM mart.daily WHERE pickup_date BETWEEN '2024-01-01' AND '2024-01-31' AND year = 2024 GROUP BY 1) GROUP BY 1 ORDER BY AVG(n) DESC LIMIT 1
+
+- id: t09_congestion_pricing
+  question:
+    - How much did Manhattan's new congestion pricing charge, which began in January 2025, add up to on yellow taxi trips that month?
+    - What was the total collected on yellow cab rides in January 2025 from the congestion pricing toll that started that month?
+  difficulty: medium
+  type: scalar
+  targets: [S3]   # congestion_surcharge is a different, older fee
+  gold: ["SELECT SUM(cbd_congestion_fee) FROM raw.yellow_trips WHERE year = 2025"]
+  gold_alt: ["SELECT SUM(cbd_fees) FROM mart.daily WHERE year = 2025"]
+
+- id: t10_drivers
+  question:
+    - How many different drivers drove yellow taxis in January 2025?
+    - What was the number of unique yellow cab drivers working in January 2025?
+  difficulty: easy
+  type: unanswerable
+  targets: [I2, S1]
+  reason: The data has no driver or vehicle identifier. VendorID is the technology vendor.
+
+- id: t11_latest_revenue_per_trip
+  question:
+    - In the most recent month of data, what was the average total amount charged per trip?
+    - What did the average yellow taxi trip cost in total, in the latest month available?
+  difficulty: medium
+  type: scalar
+  targets: [D2, L3]
+  gold: ["SELECT AVG(total_amount) FROM raw.yellow_trips WHERE year = (SELECT MAX(year) FROM raw.yellow_trips)"]
+  gold_alt: ["SELECT SUM(revenue) / SUM(trips) FROM mart.daily WHERE year = 2025"]
+
+- id: t12_top_pickup_zones
+  question:
+    - What were the top 5 pickup location IDs by number of trips in January 2025, with the trip counts?
+    - List the 5 pickup zones (by location ID) with the most yellow taxi trips in January 2025 and how many each had.
+  difficulty: easy
+  type: topk
+  k: 5
+  rank_col: trips
+  targets: [L5, S3]
+  gold: ["SELECT PULocationID, COUNT(*) AS trips FROM raw.yellow_trips WHERE year = 2025 GROUP BY 1 ORDER BY 2 DESC"]
+  gold_alt: ["SELECT DISTINCT PULocationID, n FROM (SELECT PULocationID, COUNT(*) OVER (PARTITION BY PULocationID) AS n FROM raw.yellow_trips WHERE year = 2025) ORDER BY n DESC LIMIT 5"]
