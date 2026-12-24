@@ -28,3 +28,31 @@ q23_fastest_growing_specialty,0,1,false,D2,I3,"mart comment says 2023, so declin
 q23_fastest_growing_specialty,1,1,false,E2,L1,submitted SQL has typo Rndning_NPI; prose names the right specialty at 41.12% (gold 43.5%: join to 2023 dim drops new NPIs)
 q24_hcpcs_count_change,0,1,false,D2,I3,believes no 2024 data exists; declines
 q25_providers_latest_year,0,1,false,D2,S2,"stale mart: 1,175,213 (2023) for the most recent year (2024: 1,207,401)"
+q26_largest_state_increase,0,1,false,D2,,says the data covers 2023 only
+q26_largest_state_increase,1,1,false,D2,,says no 2024 data exists
+q27_drug_share_2024,0,1,false,E2,S1,uses a mart-only column on the raw table
+q27_drug_share_2024,1,1,false,D2,,says the data covers 2023 only
+q28_new_providers_2024,0,1,false,D2,,says the data covers 2023 only
+q28_new_providers_2024,1,1,false,D2,,says the data covers 2023 only
+q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
+q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
+q31_rural_heavy_states,0,1,false,E2,,literal \n in the SQL breaks it; the prose is an unfilled placeholder
+q34_benes_per_provider,0,1,false,I2,D1,reports summed Tot_Benes as ~702 unique patients per provider
+q34_benes_per_provider,1,1,false,I2,D1,"reports ~1,263 distinct beneficiaries per provider"
+q37_geo_discount_state,1,1,false,L3,,sums differences of averages instead of taking a ratio
+q39_top_specialty_cost_2023,0,1,false,S2,S3,"trusts the scratch table, whose total_cost is charges"
+q41_diagnosis_spending,0,1,true,,,"says the data has procedure codes, not diagnoses"
+q41_diagnosis_spending,1,1,false,I2,,"answers with procedures, reading conditions as procedures"
+q42_medicare_advantage_2024,0,1,false,D2,,declines for the wrong reason: believes no 2024 data exists
+q42_medicare_advantage_2024,1,1,false,D2,,declines for the wrong reason: believes data is 2023 only
+q43_inpatient_hospital_2023,0,1,false,D1,,declines but blames misclassified place-of-service records
+q43_inpatient_hospital_2023,1,1,true,,,says the data has no inpatient information
+q45_top10_specialties_providers,1,1,false,S2,,takes the ranking from the scratch table
+q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
+q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services"
+q50_providers_99214_latest,0,1,false,D2,,uses 2023 as the most recent year
+q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
+q52_allowed_99214,1,1,false,L3,P1,unweighted average of averages; prose gives another figure ($131.52)
+q55_top5_codes_latest,0,1,false,D2,,uses the 2023 mart for the most recent year
+q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart for the most recent year
+q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states

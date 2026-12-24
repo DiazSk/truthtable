@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 
-from truthtable.agents import SYSTEM, TOOLS, final_answer
+from truthtable.agents import SYSTEM, TOOLS, final_answer, submission
 
 ALLOWED = ",".join(f"mcp__truthtable__{t['function']['name']}" for t in TOOLS)
 
@@ -42,7 +42,7 @@ def main():
         sys.exit(f"claude error: {res.get('result')}")
 
     sub = next((c["args"] for c in calls if c["tool"] == "submit_answer"), None)
-    out = {"sql": sub.get("sql") or "", "answer_text": sub.get("answer") or ""} if sub \
+    out = submission(sub) if sub \
         else final_answer({"content": res.get("result") or ""}) or {"sql": None, "answer_text": None}
     meta = {k: res.get(k) for k in ("num_turns", "duration_ms", "total_cost_usd", "usage")}
     print(json.dumps({**out, "steps": res.get("num_turns"), "trace": calls, "meta": meta}))

@@ -13,7 +13,7 @@ import json
 import os
 import sys
 
-from truthtable.agents import final_answer
+from truthtable.agents import final_answer, sql_in
 from truthtable.run import score
 from truthtable.suite import load
 from truthtable.warehouse import connect
@@ -29,7 +29,7 @@ def replay(r):
         steps += 1
         if not m.get("tool_calls") and (final := final_answer(m)) is not None:
             return {**r, **final, "steps": steps, "messages": r["messages"][:i + 1]}
-    return r
+    return {**r, "sql": sql_in(r["answer_text"])} if r["sql"] == "" else r
 
 
 def main():

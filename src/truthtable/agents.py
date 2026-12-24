@@ -75,27 +75,35 @@ def _chat(base_url, model, messages, api_key):
         return json.load(r)["choices"][0]["message"]
 
 
+def sql_in(text):
+    """The last ```sql block shown in an answer, or "": SQL shown in the prose is its receipt."""
+    blocks = re.findall(r"```sql\s*(.*?)```", text or "", re.S | re.I)
+    return blocks[-1].strip() if blocks else ""
+
+
+def submission(args):
+    """submit_answer's arguments -> {sql, answer_text}."""
+    answer = args.get("answer") or ""
+    return {"sql": args.get("sql") or sql_in(answer), "answer_text": answer}
+
+
 def final_answer(msg):
     """A reply with no tool call ends the run, as in any agent loop: returns {sql, answer_text}.
     Returns None for an empty reply, which gets nudged instead.
 
-    qwen3 via Ollama sometimes writes its submit_answer call as text ("submit_answer {...}"), and
-    gpt-oss sends the bare arguments ({"answer": ..., "sql": ...}), rather than a tool call. That counts as the submission it plainly is; any other text is a final answer
-    with no SQL.
+    Models often write the submission as text instead of calling the tool: qwen3 via Ollama sends
+    "submit_answer {...}", gpt-oss the bare arguments ({"answer": ..., "sql": ...}), sometimes after a
+    sentence or with invalid escapes (\\$). That counts as the submission it plainly is.
     """
     text = (msg.get("content") or "").strip()
-    i = text.find("submit_answer")
-    # gpt-oss via Ollama sends the submission as bare JSON text: {"answer": ..., "sql": ...}
-    j = text.find("{", i) if i >= 0 else (0 if text.startswith("{") else -1)
-    if j >= 0:
+    if m := re.search(r'submit_answer[^{]*(?=\{)|(?=\{\s*"(?:sql|answer)"\s*:)', text):
+        # drop the backslash of escapes JSON doesn't have; valid pairs (incl. \\\\) pass through whole
+        raw = re.sub(r"\\(.)", lambda e: e[0] if e[1] in '"\\/bfnrtu' else e[1], text[m.end():], flags=re.S)
         try:
-            args = json.JSONDecoder().raw_decode(text[j:])[0]
-            if isinstance(args, dict) and (i >= 0 or {"sql", "answer"} & args.keys()):
-                return {"sql": args.get("sql") or "", "answer_text": args.get("answer") or ""}
+            return submission(json.JSONDecoder(strict=False).raw_decode(raw)[0])
         except json.JSONDecodeError:
             pass
-    blocks = re.findall(r"```sql\s*(.*?)```", text, re.S | re.I)  # SQL shown in the prose is its receipt
-    return {"sql": blocks[-1].strip() if blocks else "", "answer_text": text} if text else None
+    return {"sql": sql_in(text), "answer_text": text} if text else None
 
 
 def run_agent(con, question, context, *, model, base_url, api_key=None, max_steps=12):
@@ -118,7 +126,6 @@ def run_agent(con, question, context, *, model, base_url, api_key=None, max_step
             except json.JSONDecodeError:
                 args, name = {}, f"invalid_arguments:{name}"
             if name == "submit_answer":
-                return {"sql": args.get("sql") or "", "answer_text": args.get("answer") or "",
-                        "steps": step, "messages": messages}
+                return {**submission(args), "steps": step, "messages": messages}
             messages.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": call_tool(con, name, args)})
     return {"sql": None, "answer_text": None, "steps": max_steps, "messages": messages}

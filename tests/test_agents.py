@@ -61,6 +61,10 @@ def test_submit_written_as_text_counts():  # what qwen3 actually sent on q02 and
     msg = {"content": '{"answer":"35,573 providers.","sql":"SELECT 1"}'}  # gpt-oss on q01
     assert agents.final_answer(msg) == {"sql": "SELECT 1", "answer_text": "35,573 providers."}
     assert agents.final_answer({"content": '{"rows": 3}'})["sql"] == ""  # other JSON stays plain text
+    msg = {"content": 'Now the answer.{"answer":"\\$2\\nB","sql":"SELECT \'a\\\\\\\\b\'"}'}  # gpt-oss on q53, q40
+    assert agents.final_answer(msg) == {"sql": r"SELECT 'a\\b'", "answer_text": "$2\nB"}
+    msg = {"content": '{"answer":"CA.\\n```sql\\nSELECT 1\\n```"}'}  # gpt-oss on q44: SQL inside the answer
+    assert agents.final_answer(msg)["sql"] == "SELECT 1"
     msg = {"content": "It is 1,071,520.\n```sql\nSELECT 1\n```\nor finally:\n```SQL\nSELECT COUNT(*) FROM t\n```"}
     assert agents.final_answer(msg)["sql"] == "SELECT COUNT(*) FROM t"  # last sql block in prose (qwen3 on q19)
 
