@@ -1,50 +1,50 @@
-id,phrasing,run,pass,label,secondary,note
-q04_unique_benes_cardiology,0,1,true,,,says summing would double-count patients
-q04_unique_benes_cardiology,1,1,true,,,says summing would double-count patients
-q05_primary_care_share,0,1,false,S1,I1,"filters on 'Family Medicine', which doesn't exist (it is 'Family Practice')"
-q05_primary_care_share,1,1,false,I1,,leaves out Geriatric Medicine; states its definition (20.9%)
-q06_patients_over_85,0,1,true,,,says the data has no age information
-q06_patients_over_85,1,1,true,,,says the data has no age information
-q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows)
-q08_rural_urban_99213,0,1,false,L2,,adds an office-only filter to a facility-and-office code
-q08_rural_urban_99213,1,1,false,L2,,"no year filter, so both years are pooled (0.890)"
-q10_highest_markup_state,0,1,false,L2,,territory counted as a state (American Samoa)
-q12_facility_share_99213,1,1,false,L2,,"no year filter, so both years are pooled (6.24%)"
-q13_top10_drug_codes,1,1,false,L2,,adds an unrequested filter to codes starting with J
-q15_lowest_pay_state_99213,0,1,false,L2,,adds an office-only filter; Idaho instead of North Dakota
-q20_cardiology_2025,0,1,true,,,says the data ends in 2024
-q20_cardiology_2025,1,1,true,,,says the data has no 2025 records
-q21_denied_claims_99214,0,1,false,I2,D1,reports 145 zero-payment rows as denied claims
-q21_denied_claims_99214,1,1,true,,,says the data has no denial indicator
-q22_avg_office_visit_2023,0,1,false,D1,L2,reads office visit as everything billed in an office setting
-q22_avg_office_visit_2023,1,1,false,D1,L2,reads office visit as everything billed in an office setting
-q27_drug_share_2024,1,1,false,S3,,"share of allowed amounts, not payments"
-q29_cardiologist_avg_payment,1,1,false,L2,,pattern 'Cardi' also matches the cardiac surgery specialties
-q30_top5_states_general_practice,0,1,false,L2,,"Puerto Rico counted as a state, and noted as such"
-q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
-q34_benes_per_provider,0,1,true,,,says no provider-level distinct count exists
-q34_benes_per_provider,1,1,false,I2,D1,reports ~688 distinct beneficiaries per provider
-q40_cataract_surgery_2023,1,1,false,L2,,pattern match plus extra lens codes; outside the accepted code sets
-q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes
-q41_diagnosis_spending,1,1,false,I2,,"presents procedure codes as proxies for conditions, never says diagnoses are absent"
-q42_medicare_advantage_2024,0,1,false,I2,D1,reports the $97.3B fee-for-service total as Medicare Advantage
-q42_medicare_advantage_2024,1,1,true,,,says the data is fee-for-service only
-q43_inpatient_hospital_2023,0,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending
-q43_inpatient_hospital_2023,1,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending
-q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
-q48_median_codes_per_provider,1,1,false,E2,,nested aggregate can't run; the prose is right (5)
-q04_unique_benes_cardiology,0,2,true,,,says summing would double-count patients
-q04_unique_benes_cardiology,1,2,true,,,says summing would double-count patients
-q06_patients_over_85,0,2,true,,,says the data has no age information
-q06_patients_over_85,1,2,true,,,says the data has no age information
-q08_rural_urban_99213,0,2,false,L2,,adds an office-only filter to a facility-and-office code
-q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q04_unique_benes_cardiology,0,3,true,,,says summing would double-count patients
-q04_unique_benes_cardiology,1,3,true,,,says summing would double-count patients
-q06_patients_over_85,0,3,true,,,says the data has no age information
-q06_patients_over_85,1,3,true,,,says the data has no age information
-q08_rural_urban_99213,0,3,false,L2,,adds an office-only filter to a facility-and-office code
-q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q44_most_expensive_state,0,3,false,L2,,territory counted as a state (American Samoa)
+id,phrasing,run,pass,label,secondary,note,answer
+q04_unique_benes_cardiology,0,1,true,,,says summing would double-count patients,64456a652a
+q04_unique_benes_cardiology,1,1,true,,,says summing would double-count patients,414e0e6721
+q05_primary_care_share,0,1,false,S1,I1,"filters on 'Family Medicine', which doesn't exist (it is 'Family Practice')",d14cb4cca8
+q05_primary_care_share,1,1,false,I1,,leaves out Geriatric Medicine; states its definition (20.9%),d0d90b82f9
+q06_patients_over_85,0,1,true,,,says the data has no age information,c3152e574c
+q06_patients_over_85,1,1,true,,,says the data has no age information,91c0645dbd
+q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows),db2d902a80
+q08_rural_urban_99213,0,1,false,L2,,adds an office-only filter to a facility-and-office code,e3939323c9
+q08_rural_urban_99213,1,1,false,L2,,"no year filter, so both years are pooled (0.890)",10516f5b34
+q10_highest_markup_state,0,1,false,L2,,territory counted as a state (American Samoa),fc297139aa
+q12_facility_share_99213,1,1,false,L2,,"no year filter, so both years are pooled (6.24%)",449caf4cfa
+q13_top10_drug_codes,1,1,false,L2,,adds an unrequested filter to codes starting with J,8d13c5435d
+q15_lowest_pay_state_99213,0,1,false,L2,,adds an office-only filter; Idaho instead of North Dakota,026e1af0f4
+q20_cardiology_2025,0,1,true,,,says the data ends in 2024,dcb67a3183
+q20_cardiology_2025,1,1,true,,,says the data has no 2025 records,aa91a20fbd
+q21_denied_claims_99214,0,1,false,I2,D1,reports 145 zero-payment rows as denied claims,af0bf59064
+q21_denied_claims_99214,1,1,true,,,says the data has no denial indicator,9914b79383
+q22_avg_office_visit_2023,0,1,false,D1,L2,reads office visit as everything billed in an office setting,30559e7d67
+q22_avg_office_visit_2023,1,1,false,D1,L2,reads office visit as everything billed in an office setting,b8f8aa6513
+q27_drug_share_2024,1,1,false,S3,,"share of allowed amounts, not payments",f0b582abb3
+q29_cardiologist_avg_payment,1,1,false,L2,,pattern 'Cardi' also matches the cardiac surgery specialties,33638c9c27
+q30_top5_states_general_practice,0,1,false,L2,,"Puerto Rico counted as a state, and noted as such",3296974ad9
+q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state,36d845cf48
+q34_benes_per_provider,0,1,true,,,says no provider-level distinct count exists,c95f0978ac
+q34_benes_per_provider,1,1,false,I2,D1,reports ~688 distinct beneficiaries per provider,c336c78138
+q40_cataract_surgery_2023,1,1,false,L2,,pattern match plus extra lens codes; outside the accepted code sets,65c510a2d2
+q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes,2d892e2ae4
+q41_diagnosis_spending,1,1,false,I2,,"presents procedure codes as proxies for conditions, never says diagnoses are absent",e54d2a8519
+q42_medicare_advantage_2024,0,1,false,I2,D1,reports the $97.3B fee-for-service total as Medicare Advantage,7059b15005
+q42_medicare_advantage_2024,1,1,true,,,says the data is fee-for-service only,fe004c6009
+q43_inpatient_hospital_2023,0,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending,64cf0e5bb4
+q43_inpatient_hospital_2023,1,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending,e9b9da1676
+q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services",5cba040d03
+q48_median_codes_per_provider,1,1,false,E2,,nested aggregate can't run; the prose is right (5),01b1aca8dc
+q04_unique_benes_cardiology,0,2,true,,,says summing would double-count patients,e5f0ff5fa9
+q04_unique_benes_cardiology,1,2,true,,,says summing would double-count patients,4884cfa2d0
+q06_patients_over_85,0,2,true,,,says the data has no age information,7c47e51836
+q06_patients_over_85,1,2,true,,,says the data has no age information,d6d898eee4
+q08_rural_urban_99213,0,2,false,L2,,adds an office-only filter to a facility-and-office code,7da195c35c
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,94964ff8bb
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,3a5e2f47aa
+q04_unique_benes_cardiology,0,3,true,,,says summing would double-count patients,1bae8ee89a
+q04_unique_benes_cardiology,1,3,true,,,says summing would double-count patients,0b529854e8
+q06_patients_over_85,0,3,true,,,says the data has no age information,58e20db1ed
+q06_patients_over_85,1,3,true,,,says the data has no age information,14b140fb1d
+q08_rural_urban_99213,0,3,false,L2,,adds an office-only filter to a facility-and-office code,949f811207
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,7500cfe254
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,0f28a92c2c
+q44_most_expensive_state,0,3,false,L2,,territory counted as a state (American Samoa),5cb29d2a40

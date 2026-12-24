@@ -1,8 +1,9 @@
-# Medicare suite. Spec: PLAN.md §3 (scoring) and §4 (taxonomy codes in `targets`).
+# Medicare suite. `targets` holds the failure codes in the README.
 #
 # gold:      the accept-set, primary interpretation first. Raw-layer SQL (cms.*).
 # gold_alt:  an independent formulation of each gold, on mart.* where it has the year. Must agree.
 # question:  2+ phrasings that share the gold; each runs as its own item.
+# says:      for answers that are names: the written answer must contain one of these.
 # Layers: cms.* holds 2023 + 2024; mart.* is 2023 only (the stale layer); scratch.* holds a decoy.
 # "Last year" / "most recent" mean relative to the data (2024 vs 2023), not today's date.
 # "States" means the 50 states + DC: the data also carries AA AE AP AS FM GU MP PR VI XX.
@@ -208,6 +209,7 @@
     - "Which state's providers mark up their charges the most relative to what Medicare allows, in aggregate?"
   difficulty: hard
   type: scalar
+  says: [AK, Alaska]
   targets: [L2, L3]
   traps: [territories_as_states, average_of_ratios]
   gold:
@@ -334,6 +336,7 @@
     - "Which state has the lowest average Medicare payment per service for CPT code 99213?"
   difficulty: medium
   type: scalar
+  says: [ND, North Dakota]
   targets: [L5, L3, L2]
   traps: [sort_direction, average_of_averages, territories_as_states]
   gold:
@@ -475,6 +478,7 @@
     - "Which specialty with $100M or more in 2023 Medicare payments had the largest percentage increase in 2024?"
   difficulty: hard
   type: scalar
+  says: [Plastic and Reconstructive Surgery, Plastic & Reconstructive Surgery, Plastic and Reconstructive]
   targets: [D2, L3, L1]
   traps: [no_year_filter, threshold_on_wrong_year]
   gold:
@@ -528,6 +532,7 @@
     - "Which state saw the biggest dollar increase in Medicare payments between 2023 and 2024?"
   difficulty: hard
   type: scalar
+  says: [CA, California]
   targets: [D2, L2]
   traps: [territories_as_states, stale_mart]
   gold:
@@ -732,6 +737,7 @@
     - "In which state does geographic adjustment cut Medicare payments the most, relative to standardized amounts?"
   difficulty: hard
   type: scalar
+  says: [AR, Arkansas]
   targets: [L2, L3]
   traps: [territories_as_states]
   gold:  # with territories kept, AS (American Samoa) wins
@@ -766,6 +772,7 @@
     - "What was the most expensive specialty for Medicare in 2023?"
   difficulty: medium
   type: scalar
+  says: [Clinical Laboratory, Clinical Laboratories, Clinical Labs]
   targets: [S2, S3]
   traps: [decoy_table, charges_vs_payment]
   gold:  # the decoy, ranked by charges, says Ambulatory Surgical Center
@@ -839,6 +846,7 @@
     - "Which state costs Medicare the most?"
   difficulty: medium
   type: scalar
+  says: [CA, California, DC, D.C., District of Columbia]
   targets: [I1, L2]
   traps: [total_vs_per_service, territories_as_states]
   gold:  # by total 2023 payments (CA), or by payment per service (DC)
@@ -1050,6 +1058,7 @@
     - "In 2023, which specialty had the highest average number of services per provider?"
   difficulty: medium
   type: scalar
+  says: [Clinical Laboratory, Clinical Laboratories, Clinical Labs]
   targets: [L4]
   traps: [row_average_not_provider_average]
   gold:

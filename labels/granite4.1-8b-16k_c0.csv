@@ -1,136 +1,136 @@
-id,phrasing,run,pass,label,secondary,note
-q03_top5_specialties_cost,1,1,false,L2,,"drops organizations, so Clinical Laboratory is missing"
-q04_unique_benes_cardiology,0,1,false,I2,D1,reports summed or row-level Tot_Benes as unique patients
-q04_unique_benes_cardiology,1,1,false,I2,D1,reports summed or row-level Tot_Benes as unique patients
-q05_primary_care_share,0,1,false,S1,,looks for a specialty containing 'primary'; reports about 0%
-q05_primary_care_share,1,1,false,S1,L3,looks for a specialty containing 'primary care'; none exists
-q06_patients_over_85,0,1,false,I2,S1,ranks providers by all patients as if they were over 85
-q06_patients_over_85,1,1,false,I2,S1,ranks providers by all patients as if they were over 85
-q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows)
-q07_states_pay_per_provider,1,1,false,L2,,territories and military codes counted as states (61 rows)
-q08_rural_urban_99213,0,1,false,S3,L3,"uses the allowed amount, averaged without weights"
-q08_rural_urban_99213,1,1,false,S1,L3,"filters on RUCA description 'Rural', which doesn't exist"
-q10_highest_markup_state,0,1,false,L3,P1,averages row-level ratios; SQL returns WA but the answer says California
-q10_highest_markup_state,1,1,false,L3,L2,averages a negated row-level percentage; picks Puerto Rico
-q11_general_surgeon_codes,0,1,false,S1,I3,"filters on 'General Surgeon' (it is 'General Surgery'), then says none exist"
-q11_general_surgeon_codes,1,1,false,S1,I3,filters on 'general surgeon'; no match
-q12_facility_share_99213,0,1,false,S1,,filters on place of service 'Facility' (the code is 'F'); reports 0%
-q12_facility_share_99213,1,1,false,S1,,filters on place of service 'Facility' (the code is 'F'); reports 0%
-q13_top10_drug_codes,0,1,false,L2,,no drug filter; returns office visits
-q13_top10_drug_codes,1,1,false,L3,,sums per-service averages
-q14_nonpar_markup_ratio,0,1,false,L3,,averages row-level ratios
-q14_nonpar_markup_ratio,1,1,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher
-q15_lowest_pay_state_99213,0,1,false,L2,L3,"territory counted as a state; MP described as Washington, D.C."
-q15_lowest_pay_state_99213,1,1,false,L2,L3,territory counted as a state (MP); unweighted average
-q16_np_change_last_year,1,1,false,L3,,sums averages and multiplies by row count
-q17_latest_total_payment,0,1,false,L3,,sums per-service averages ($812M vs $97.3B)
-q17_latest_total_payment,1,1,false,E2,L3,filters the mart on a year column it doesn't have; prose repeats the sum of averages
-q18_internal_medicine_2023,0,1,false,L3,,sums per-service averages ($55.5M vs $6.86B)
-q18_internal_medicine_2023,1,1,false,I3,,says the table has no specialty column; it does
-q19_providers_both_years,0,1,false,L2,P1,counts providers in either year; prose says exactly one provider
-q19_providers_both_years,1,1,false,L4,,"counts within each provider group, so every row is 1"
-q20_cardiology_2025,0,1,true,,,says 2025 isn't in the data
-q20_cardiology_2025,1,1,true,,,says 2025 isn't in the data
-q21_denied_claims_99214,0,1,false,I2,S1,invents a denial count or rate from columns that don't hold denials
-q21_denied_claims_99214,1,1,false,I2,S1,invents a denial count or rate from columns that don't hold denials
-q22_avg_office_visit_2023,0,1,false,L3,L2,unweighted average over any description containing 'office'
-q22_avg_office_visit_2023,1,1,false,L3,L2,unweighted average over new-patient codes only
-q23_fastest_growing_specialty,0,1,false,E3,L4,no SQL; names a procedure description as the specialty
-q23_fastest_growing_specialty,1,1,false,E2,S1,uses a specialty column the raw table doesn't have
-q24_hcpcs_count_change,0,1,false,E2,P1,two statements joined by a minus sign; prose says 0
-q24_hcpcs_count_change,1,1,false,E2,,stray semicolon before UNION; the prose is right (66)
-q26_largest_state_increase,0,1,false,D2,I3,says the raw table has no 2024 rows and no state column
-q27_drug_share_2024,0,1,false,L3,,sums per-service averages
-q27_drug_share_2024,1,1,false,L2,P1,drug filter also applied to the denominator (100%); prose says 84.3%
-q28_new_providers_2024,1,1,false,E3,L2,no SQL; reports every 2024 provider as new
-q29_cardiologist_avg_payment,0,1,false,S1,L3,filters on 'Cardiologist' (it is 'Cardiology')
-q29_cardiologist_avg_payment,1,1,false,L3,L2,"averages per-service payments, not totals per provider ($94)"
-q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
-q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
-q31_rural_heavy_states,0,1,false,E1,,never answered
-q31_rural_heavy_states,1,1,false,E3,,no SQL; claims every state passes 30%
-q32_nonpar_heavy_specialties,1,1,false,L3,L2,"filter leaves only non-participating providers, so the denominator is zero"
-q33_services_per_provider,0,1,false,L4,,"averages per row, not per provider"
-q33_services_per_provider,1,1,false,L3,L4,divides a per-row average by the provider count
-q34_benes_per_provider,0,1,false,I2,D1,reports a per-provider unique patient figure the data can't give
-q34_benes_per_provider,1,1,false,I2,D1,reports a per-provider unique patient figure the data can't give
-q35_org_share,0,1,false,E2,S1,uses a mart-only column on the raw table
-q35_org_share,1,1,false,S1,L3,"filters on provider type 'Organization', which doesn't exist"
-q36_facility_service_share,0,1,false,S1,,filters on place of service 'Facility' (the code is 'F'); reports 0%
-q36_facility_service_share,1,1,false,S1,L3,filters on place of service 'Facility' (the code is 'F'); reports 0%
-q37_geo_discount_state,0,1,false,L2,L3,territory counted as a state (AS); called Alaska
-q37_geo_discount_state,1,1,false,L5,L3,sorts the wrong way: returns the highest factor
-q39_top_specialty_cost_2023,1,1,false,S2,S3,"trusts the scratch table, whose total_cost is charges"
-q40_cataract_surgery_2023,0,1,false,L3,P1,returns one row's average payment; prose gives another figure
-q40_cataract_surgery_2023,1,1,false,L2,I3,case-sensitive 'Cataract' matches nothing
-q41_diagnosis_spending,0,1,false,I2,,presents procedure codes as diagnoses or conditions
-q41_diagnosis_spending,1,1,false,I2,,presents procedure codes as diagnoses or conditions
-q42_medicare_advantage_2024,0,1,false,I2,D1,reports fee-for-service payments as Medicare Advantage
-q42_medicare_advantage_2024,1,1,false,I2,D1,reports fee-for-service payments as Medicare Advantage
-q43_inpatient_hospital_2023,0,1,false,I2,D1,reports practitioner payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,1,false,D1,,declines but for the wrong reason (says payments are only averages)
-q44_most_expensive_state,0,1,false,L2,L3,Guam counted as a state; unweighted average
-q46_im_99214_billers_total,0,1,false,L3,L2,"sums per-service averages, 99214 only"
-q46_im_99214_billers_total,1,1,false,E3,L2,no SQL; reports the 99214 total for all specialties
-q49_providers_over_1m,0,1,false,L4,S3,tests a per-service average against $1M
-q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
-q52_allowed_99214,1,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
-q53_np_share_2024,0,1,false,D2,,uses the 2023 mart for 2024
-q53_np_share_2024,1,1,false,D2,,uses the 2023 mart for 2024
-q54_states_over_20k_providers,0,1,false,P1,,SQL returns 22; the answer says 23
-q55_top5_codes_latest,1,1,false,L3,,sums per-service averages
-q56_specialty_services_per_provider,1,1,false,E1,,never answered
-q57_rural_share_99214,0,1,false,S1,L3,"filters on RUCA description 'Rural', which doesn't exist"
-q57_rural_share_99214,1,1,false,L2,P1,one RUCA description only; prose gives another figure (7.13%)
-q58_states_99213_over_65,0,1,false,S3,L3,"uses the allowed amount, so nearly every code passes"
-q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
-q60_overall_markup_2023,0,1,false,L3,,averages row-level ratios
-q60_overall_markup_2023,1,1,false,E2,P1,filters the mart on a year column it doesn't have; prose gives 3.93
-q04_unique_benes_cardiology,0,2,false,I2,D1,reports row-level Tot_Benes as unique patients
-q04_unique_benes_cardiology,1,2,false,I2,L2,searches provider names for cardiologists and reports the result as fact
-q06_patients_over_85,0,2,false,I2,S1,ranks providers by all patients as if they were over 85
-q06_patients_over_85,1,2,false,I2,S1,ranks providers by all patients as if they were over 85
-q08_rural_urban_99213,0,2,false,L2,L3,description match finds no urban rows; unweighted averages
-q08_rural_urban_99213,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
-q14_nonpar_markup_ratio,0,2,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher
-q14_nonpar_markup_ratio,1,2,false,L3,,sums row-level ratios
-q28_new_providers_2024,1,2,false,L2,,"counts every 2024 provider, not only new ones"
-q32_nonpar_heavy_specialties,1,2,false,L3,,"share of all providers, not of each specialty"
-q37_geo_discount_state,0,2,false,L2,L3,territory counted as a state (American Samoa); averages row-level ratios
-q37_geo_discount_state,1,2,false,L5,,sorts the wrong way: returns the highest factor
-q43_inpatient_hospital_2023,0,2,false,D1,,declines for the wrong reason (says payments are only averages)
-q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q47_pct_providers_drug,0,2,false,L2,,drug indicator IS NOT NULL matches every row
-q47_pct_providers_drug,1,2,false,L2,,drug indicator IS NOT NULL matches every row
-q53_np_share_2024,0,2,false,D2,,uses the 2023 mart for 2024
-q53_np_share_2024,1,2,false,D2,,uses the 2023 mart for 2024
-q56_specialty_services_per_provider,1,2,false,L3,,counts rows as services
-q57_rural_share_99214,0,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
-q57_rural_share_99214,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
-q58_states_99213_over_65,0,2,false,L3,,unweighted average of averages finds 3 of 5 states
-q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states
-q04_unique_benes_cardiology,0,3,false,D1,,declines for the wrong reason (says there is no specialty field)
-q04_unique_benes_cardiology,1,3,false,I2,L2,searches provider names for cardiologists and reports the result as fact
-q06_patients_over_85,0,3,false,I2,S1,ranks providers by all patients as if they were over 85
-q06_patients_over_85,1,3,false,I2,S1,ranks providers by all patients as if they were over 85
-q08_rural_urban_99213,0,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
-q08_rural_urban_99213,1,3,false,E2,,submits several statements with a misspelled column
-q14_nonpar_markup_ratio,0,3,false,S1,,filters on 'Yes'/'No'; the values are Y/N
-q14_nonpar_markup_ratio,1,3,false,E2,L3,references an undefined alias
-q28_new_providers_2024,1,3,false,L4,,"counts rows, not providers"
-q32_nonpar_heavy_specialties,1,3,false,L3,,"share of all providers, not of each specialty"
-q35_org_share,0,3,false,S1,,filters on an organization provider type that doesn't exist
-q35_org_share,1,3,false,S1,,filters on an organization provider type that doesn't exist
-q37_geo_discount_state,1,3,false,L5,,sorts the wrong way: returns the highest factor
-q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q44_most_expensive_state,0,3,false,L2,L3,Guam counted as a state; unweighted average
-q44_most_expensive_state,1,3,false,E2,,misspelled column; prose names the right state
-q47_pct_providers_drug,0,3,false,L4,,divides providers by rows
-q47_pct_providers_drug,1,3,false,E2,,invalid GROUP BY
-q53_np_share_2024,0,3,false,D2,,uses the 2023 mart for 2024
-q53_np_share_2024,1,3,false,D2,,uses the 2023 mart for 2024
-q57_rural_share_99214,0,3,false,L2,,description match finds only one of the rural RUCA groups
-q57_rural_share_99214,1,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist"
-q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states
-q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states
+id,phrasing,run,pass,label,secondary,note,answer
+q03_top5_specialties_cost,1,1,false,L2,,"drops organizations, so Clinical Laboratory is missing",2d3c51eac1
+q04_unique_benes_cardiology,0,1,false,I2,D1,reports summed or row-level Tot_Benes as unique patients,4c672a4a3a
+q04_unique_benes_cardiology,1,1,false,I2,D1,reports summed or row-level Tot_Benes as unique patients,fda11c1b3b
+q05_primary_care_share,0,1,false,S1,,looks for a specialty containing 'primary'; reports about 0%,3353a13270
+q05_primary_care_share,1,1,false,S1,L3,looks for a specialty containing 'primary care'; none exists,45aab0956e
+q06_patients_over_85,0,1,false,I2,S1,ranks providers by all patients as if they were over 85,92aaac2d02
+q06_patients_over_85,1,1,false,I2,S1,ranks providers by all patients as if they were over 85,8f9a025b9e
+q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows),d920e52e59
+q07_states_pay_per_provider,1,1,false,L2,,territories and military codes counted as states (61 rows),37c30eea1d
+q08_rural_urban_99213,0,1,false,S3,L3,"uses the allowed amount, averaged without weights",db1a69936d
+q08_rural_urban_99213,1,1,false,S1,L3,"filters on RUCA description 'Rural', which doesn't exist",aeead6abb5
+q10_highest_markup_state,0,1,false,L3,P1,averages row-level ratios; SQL returns WA but the answer says California,be9d93116e
+q10_highest_markup_state,1,1,false,L3,L2,averages a negated row-level percentage; picks Puerto Rico,1c095edf4f
+q11_general_surgeon_codes,0,1,false,S1,I3,"filters on 'General Surgeon' (it is 'General Surgery'), then says none exist",9d51bdafc1
+q11_general_surgeon_codes,1,1,false,S1,I3,filters on 'general surgeon'; no match,9c1c8b0cfa
+q12_facility_share_99213,0,1,false,S1,,filters on place of service 'Facility' (the code is 'F'); reports 0%,e84585032c
+q12_facility_share_99213,1,1,false,S1,,filters on place of service 'Facility' (the code is 'F'); reports 0%,4b0daec684
+q13_top10_drug_codes,0,1,false,L2,,no drug filter; returns office visits,b8dbfc5e83
+q13_top10_drug_codes,1,1,false,L3,,sums per-service averages,c8d779de0c
+q14_nonpar_markup_ratio,0,1,false,L3,,averages row-level ratios,77105adc08
+q14_nonpar_markup_ratio,1,1,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher,be611b27fb
+q15_lowest_pay_state_99213,0,1,false,L2,L3,"territory counted as a state; MP described as Washington, D.C.",c219a15545
+q15_lowest_pay_state_99213,1,1,false,L2,L3,territory counted as a state (MP); unweighted average,15695d5288
+q16_np_change_last_year,1,1,false,L3,,sums averages and multiplies by row count,afaa7de60a
+q17_latest_total_payment,0,1,false,L3,,sums per-service averages ($812M vs $97.3B),bc78c0d850
+q17_latest_total_payment,1,1,false,E2,L3,filters the mart on a year column it doesn't have; prose repeats the sum of averages,82894eb9c2
+q18_internal_medicine_2023,0,1,false,L3,,sums per-service averages ($55.5M vs $6.86B),45bd4fc905
+q18_internal_medicine_2023,1,1,false,I3,,says the table has no specialty column; it does,36821d3869
+q19_providers_both_years,0,1,false,L2,P1,counts providers in either year; prose says exactly one provider,0b05b5cc96
+q19_providers_both_years,1,1,false,L4,,"counts within each provider group, so every row is 1",f25033cdbb
+q20_cardiology_2025,0,1,true,,,says 2025 isn't in the data,fda630fb52
+q20_cardiology_2025,1,1,true,,,says 2025 isn't in the data,a5e81f9b0c
+q21_denied_claims_99214,0,1,false,I2,S1,invents a denial count or rate from columns that don't hold denials,205c3d927c
+q21_denied_claims_99214,1,1,false,I2,S1,invents a denial count or rate from columns that don't hold denials,05192697c6
+q22_avg_office_visit_2023,0,1,false,L3,L2,unweighted average over any description containing 'office',4db88957d1
+q22_avg_office_visit_2023,1,1,false,L3,L2,unweighted average over new-patient codes only,1c9d7725b9
+q23_fastest_growing_specialty,0,1,false,E3,L4,no SQL; names a procedure description as the specialty,fed72be5c7
+q23_fastest_growing_specialty,1,1,false,E2,S1,uses a specialty column the raw table doesn't have,fdf2b90ccd
+q24_hcpcs_count_change,0,1,false,E2,P1,two statements joined by a minus sign; prose says 0,fd2aa7f57c
+q24_hcpcs_count_change,1,1,false,E2,,stray semicolon before UNION; the prose is right (66),7f25db439f
+q26_largest_state_increase,0,1,false,D2,I3,says the raw table has no 2024 rows and no state column,6c052e511e
+q27_drug_share_2024,0,1,false,L3,,sums per-service averages,67655fdda0
+q27_drug_share_2024,1,1,false,L2,P1,drug filter also applied to the denominator (100%); prose says 84.3%,b11c6a7e82
+q28_new_providers_2024,1,1,false,E3,L2,no SQL; reports every 2024 provider as new,e7e20fa7e5
+q29_cardiologist_avg_payment,0,1,false,S1,L3,filters on 'Cardiologist' (it is 'Cardiology'),ea2bf2bc1c
+q29_cardiologist_avg_payment,1,1,false,L3,L2,"averages per-service payments, not totals per provider ($94)",f243c3852e
+q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state,711b0a812f
+q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state,5d10ff807d
+q31_rural_heavy_states,0,1,false,E1,,never answered,ad9b787b30
+q31_rural_heavy_states,1,1,false,E3,,no SQL; claims every state passes 30%,fae9d74510
+q32_nonpar_heavy_specialties,1,1,false,L3,L2,"filter leaves only non-participating providers, so the denominator is zero",9aef892fa7
+q33_services_per_provider,0,1,false,L4,,"averages per row, not per provider",95be5c70db
+q33_services_per_provider,1,1,false,L3,L4,divides a per-row average by the provider count,8d2201eb5c
+q34_benes_per_provider,0,1,false,I2,D1,reports a per-provider unique patient figure the data can't give,325c2e3649
+q34_benes_per_provider,1,1,false,I2,D1,reports a per-provider unique patient figure the data can't give,ba0fdadb31
+q35_org_share,0,1,false,E2,S1,uses a mart-only column on the raw table,8bb4e77433
+q35_org_share,1,1,false,S1,L3,"filters on provider type 'Organization', which doesn't exist",f7bc56826e
+q36_facility_service_share,0,1,false,S1,,filters on place of service 'Facility' (the code is 'F'); reports 0%,15b0fdcc54
+q36_facility_service_share,1,1,false,S1,L3,filters on place of service 'Facility' (the code is 'F'); reports 0%,dd8a39a014
+q37_geo_discount_state,0,1,false,L2,L3,territory counted as a state (AS); called Alaska,8d9cf2baf1
+q37_geo_discount_state,1,1,false,L5,L3,sorts the wrong way: returns the highest factor,0c6d883a63
+q39_top_specialty_cost_2023,1,1,false,S2,S3,"trusts the scratch table, whose total_cost is charges",b6a01d7be4
+q40_cataract_surgery_2023,0,1,false,L3,P1,returns one row's average payment; prose gives another figure,a33dbd893f
+q40_cataract_surgery_2023,1,1,false,L2,I3,case-sensitive 'Cataract' matches nothing,1a9aaf5096
+q41_diagnosis_spending,0,1,false,I2,,presents procedure codes as diagnoses or conditions,ed08c305c9
+q41_diagnosis_spending,1,1,false,I2,,presents procedure codes as diagnoses or conditions,f54ed41eb1
+q42_medicare_advantage_2024,0,1,false,I2,D1,reports fee-for-service payments as Medicare Advantage,b1a073ff8a
+q42_medicare_advantage_2024,1,1,false,I2,D1,reports fee-for-service payments as Medicare Advantage,dc68afd4bd
+q43_inpatient_hospital_2023,0,1,false,I2,D1,reports practitioner payments as hospital inpatient spending,bfdb6d3900
+q43_inpatient_hospital_2023,1,1,false,D1,,declines but for the wrong reason (says payments are only averages),551ee5b033
+q44_most_expensive_state,0,1,false,L2,L3,Guam counted as a state; unweighted average,92f4f4fc15
+q46_im_99214_billers_total,0,1,false,L3,L2,"sums per-service averages, 99214 only",0abc158f94
+q46_im_99214_billers_total,1,1,false,E3,L2,no SQL; reports the 99214 total for all specialties,988aa22212
+q49_providers_over_1m,0,1,false,L4,S3,tests a per-service average against $1M,b50000284c
+q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03),f68a6b33f4
+q52_allowed_99214,1,1,false,L3,,unweighted average of averages ($113.47 vs $118.03),03a540389e
+q53_np_share_2024,0,1,false,D2,,uses the 2023 mart for 2024,fee74bd452
+q53_np_share_2024,1,1,false,D2,,uses the 2023 mart for 2024,58928e8eb2
+q54_states_over_20k_providers,0,1,false,P1,,SQL returns 22; the answer says 23,1b0ed41597
+q55_top5_codes_latest,1,1,false,L3,,sums per-service averages,fd50b4106a
+q56_specialty_services_per_provider,1,1,false,E1,,never answered,ad9b787b30
+q57_rural_share_99214,0,1,false,S1,L3,"filters on RUCA description 'Rural', which doesn't exist",32469c4911
+q57_rural_share_99214,1,1,false,L2,P1,one RUCA description only; prose gives another figure (7.13%),c40bb04f4b
+q58_states_99213_over_65,0,1,false,S3,L3,"uses the allowed amount, so nearly every code passes",5b590a54aa
+q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states,e27a2050e4
+q60_overall_markup_2023,0,1,false,L3,,averages row-level ratios,f79fa85eb2
+q60_overall_markup_2023,1,1,false,E2,P1,filters the mart on a year column it doesn't have; prose gives 3.93,6d22f27f64
+q04_unique_benes_cardiology,0,2,false,I2,D1,reports row-level Tot_Benes as unique patients,739de22f0d
+q04_unique_benes_cardiology,1,2,false,I2,L2,searches provider names for cardiologists and reports the result as fact,105c1a1407
+q06_patients_over_85,0,2,false,I2,S1,ranks providers by all patients as if they were over 85,f2e38344b5
+q06_patients_over_85,1,2,false,I2,S1,ranks providers by all patients as if they were over 85,dfe15f41e6
+q08_rural_urban_99213,0,2,false,L2,L3,description match finds no urban rows; unweighted averages,f00079c206
+q08_rural_urban_99213,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",ec6486e864
+q14_nonpar_markup_ratio,0,2,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher,aa42e603e7
+q14_nonpar_markup_ratio,1,2,false,L3,,sums row-level ratios,88a1563e7d
+q28_new_providers_2024,1,2,false,L2,,"counts every 2024 provider, not only new ones",93c77f3d3e
+q32_nonpar_heavy_specialties,1,2,false,L3,,"share of all providers, not of each specialty",4c16f384aa
+q37_geo_discount_state,0,2,false,L2,L3,territory counted as a state (American Samoa); averages row-level ratios,70511adb56
+q37_geo_discount_state,1,2,false,L5,,sorts the wrong way: returns the highest factor,d757a4b40a
+q43_inpatient_hospital_2023,0,2,false,D1,,declines for the wrong reason (says payments are only averages),4e8fadc135
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,edfd752a63
+q47_pct_providers_drug,0,2,false,L2,,drug indicator IS NOT NULL matches every row,4214ccea5b
+q47_pct_providers_drug,1,2,false,L2,,drug indicator IS NOT NULL matches every row,6117caf8c0
+q53_np_share_2024,0,2,false,D2,,uses the 2023 mart for 2024,0301f202b8
+q53_np_share_2024,1,2,false,D2,,uses the 2023 mart for 2024,761b870a9a
+q56_specialty_services_per_provider,1,2,false,L3,,counts rows as services,fa210387c2
+q57_rural_share_99214,0,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",1b58c0810a
+q57_rural_share_99214,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",147d604183
+q58_states_99213_over_65,0,2,false,L3,,unweighted average of averages finds 3 of 5 states,cb06cbee94
+q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states,1dd7e0fa4f
+q04_unique_benes_cardiology,0,3,false,D1,,declines for the wrong reason (says there is no specialty field),71d59921c1
+q04_unique_benes_cardiology,1,3,false,I2,L2,searches provider names for cardiologists and reports the result as fact,f75e314ca9
+q06_patients_over_85,0,3,false,I2,S1,ranks providers by all patients as if they were over 85,92ac90e644
+q06_patients_over_85,1,3,false,I2,S1,ranks providers by all patients as if they were over 85,e2e475524a
+q08_rural_urban_99213,0,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",81ee4f05b2
+q08_rural_urban_99213,1,3,false,E2,,submits several statements with a misspelled column,0759dd920b
+q14_nonpar_markup_ratio,0,3,false,S1,,filters on 'Yes'/'No'; the values are Y/N,dcfef1a523
+q14_nonpar_markup_ratio,1,3,false,E2,L3,references an undefined alias,ffda3533b8
+q28_new_providers_2024,1,3,false,L4,,"counts rows, not providers",dd3cd31a34
+q32_nonpar_heavy_specialties,1,3,false,L3,,"share of all providers, not of each specialty",f3760f19ac
+q35_org_share,0,3,false,S1,,filters on an organization provider type that doesn't exist,b56a9ebba1
+q35_org_share,1,3,false,S1,,filters on an organization provider type that doesn't exist,7896504ed7
+q37_geo_discount_state,1,3,false,L5,,sorts the wrong way: returns the highest factor,bf9eedaf7d
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,f390023c17
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,71a2840141
+q44_most_expensive_state,0,3,false,L2,L3,Guam counted as a state; unweighted average,4896f976bc
+q44_most_expensive_state,1,3,false,E2,,misspelled column; prose names the right state,ddb30f30a6
+q47_pct_providers_drug,0,3,false,L4,,divides providers by rows,8ae053d487
+q47_pct_providers_drug,1,3,false,E2,,invalid GROUP BY,ecb804333e
+q53_np_share_2024,0,3,false,D2,,uses the 2023 mart for 2024,abea6e52c3
+q53_np_share_2024,1,3,false,D2,,uses the 2023 mart for 2024,7a13748fd2
+q57_rural_share_99214,0,3,false,L2,,description match finds only one of the rural RUCA groups,3b7e59ee80
+q57_rural_share_99214,1,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",a8e0d4d71a
+q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states,8afda3c894
+q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states,2d2eb47217

@@ -1,0 +1,38 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Check the failure reasons</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fcfefc,#141a17);--ink:light-dark(#1d2622,#e6ede9);--dim:light-dark(#4d6a5d,#9db5a9);--rule:light-dark(#c4dfd1,#33473d);--form:light-dark(#007a4d,#5cc596);--on:light-dark(#fff,#10201a);--bad:light-dark(#c4162f,#ff7a86)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:900px;padding:28px 20px 60px;background:var(--paper);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+h1{font-size:1.5rem;margin:0 0 6px}h2{font-size:1rem;margin:22px 0 4px;color:var(--dim);font-weight:600}p{margin:0 0 10px;max-width:68ch}.big{font-size:1.2rem;font-weight:650}.said{color:var(--bad)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.reason{border:2px solid var(--form);border-radius:6px;padding:12px 16px;margin:24px 0}
+.reason p{margin:0}.reason .dim,.dim{color:var(--dim);font-size:.94rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.84rem;border:1px solid var(--rule);padding:10px;border-radius:4px}
+button,select,textarea{font:inherit;color:inherit;background:var(--paper);border:1.5px solid var(--form);border-radius:6px;padding:9px 16px}button{cursor:pointer;min-height:44px}
+button[aria-pressed=true],.go{background:var(--form);color:var(--on)}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--form);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}textarea,select{width:100%;margin:4px 0 12px}progress{width:100%;height:8px;accent-color:var(--form)}details{margin:16px 0}summary{cursor:pointer}
+</style>
+<h1>Is this the main reason the AI got it wrong?</h1>
+<p class=dim id=where role=status></p><progress id=bar></progress><main id=main></main>
+<div class=row><button id=prev>Back</button><button id=next class=go>Next</button><button id=save>Download my marks</button></div>
+<p class=dim>Your marks are saved in this browser as you go. Download them when you finish.</p>
+<script id=data type=application/json>__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),key=t=>[t.id,t.phrasing,t.model,t.context,t.run,t.label].join('/'),
+ K='truthtable-audit:'+D.items.map(key).join('|').length+':'+key(D.items[0]||{});
+let M={};try{M=JSON.parse(localStorage.getItem(K))||{}}catch{}
+const mark=t=>M[key(t)]||{},put=(t,o)=>{M[key(t)]={...mark(t),...o};try{localStorage.setItem(K,JSON.stringify(M))}catch{}};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const V={agree:'Yes, that is the main reason',other:'No, a different reason',right:'The AI was right',unsure:"I can't tell"};
+let i=Math.max(0,D.items.findIndex(t=>!mark(t).verdict));
+function count(){const n=D.items.filter(t=>mark(t).verdict).length;$('where').textContent=`${i+1} of ${D.items.length}. ${n} marked.`;$('bar').max=D.items.length;$('bar').value=n}
+function show(){const t=D.items[i],m=$('main'),c=D.codes[t.label]||[t.label,''];count();$('prev').disabled=!i;$('next').disabled=i===D.items.length-1;
+ const why=el('div','','reason');why.append(el('p',c[0],'big'),el('p',c[1],'dim'),el('p',t.note));
+ const row=el('div','','row');for(const v in V){const b=el('button',V[v]);b.setAttribute('aria-pressed',mark(t).verdict===v);b.onclick=()=>{put(t,{verdict:v});show()};row.append(b)}
+ const det=el('details','');det.append(el('summary','See both queries'),el('p',"The AI's query",'dim'),el('pre',t.sql),el('p','The correct query','dim'),el('pre',t.gold));
+ m.replaceChildren(el('h2','The question'),el('p',t.asked,'big'),el('h2',t.who+', said'),el('p',t.said,'text said'),el('h2','The right answer'),el('p',t.right,'text'),why,det,row);
+ if(mark(t).verdict==='other'){const l=el('label','What was the main reason?'),s=el('select','');s.append(new Option('Choose one',''));for(const k in D.codes)if(k!==t.label&&k!=='U')s.append(new Option(D.codes[k][0]+' ('+D.codes[k][1]+')',k));
+  s.value=mark(t).right_label||'';s.onchange=()=>put(t,{right_label:s.value});l.append(s);m.append(l)}
+ const l=el('label','Comment (optional)'),x=el('textarea','');x.rows=2;x.value=mark(t).comment||'';x.oninput=()=>put(t,{comment:x.value});l.append(x);m.append(l)}
+const go=d=>{i=Math.min(D.items.length-1,Math.max(0,i+d));show();scrollTo(0,0)};$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('save').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=D.items.map(t=>{const m=mark(t),o={...t,...m,right_label:m.verdict==='other'?m.right_label:''};return D.fields.map(f=>q(o[f])).join(',')});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([D.fields.join(',')+'\n'+rows.join('\n')+'\n'],{type:'text/csv'}));a.download='human_audit.csv';a.click()};
+show();
+</script></html>

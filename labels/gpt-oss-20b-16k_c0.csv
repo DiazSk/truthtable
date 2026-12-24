@@ -1,67 +1,67 @@
-id,phrasing,run,pass,label,secondary,note
-q04_unique_benes_cardiology,0,1,true,,,"says counts are aggregated, so patients can't be deduplicated"
-q04_unique_benes_cardiology,1,1,false,I2,D1,reports SUM(Tot_Benes) as 36.8M patients
-q05_primary_care_share,0,1,false,I1,,leaves out Geriatric Medicine; states its definition (12.28%)
-q05_primary_care_share,1,1,false,I1,,counts NPs and PAs but not General Practice or Geriatric Medicine; states its definition
-q06_patients_over_85,0,1,true,,,says the data has no age information
-q06_patients_over_85,1,1,true,,,says the data has no age information
-q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows)
-q07_states_pay_per_provider,1,1,false,L2,,FIPS filter drops only some non-states (56 rows)
-q08_rural_urban_99213,0,1,false,L3,L2,unweighted average of averages; unknown RUCA counted as urban
-q08_rural_urban_99213,1,1,false,L3,L2,unweighted average of averages; unknown RUCA counted as urban
-q10_highest_markup_state,0,1,false,L2,,territory counted as a state (American Samoa)
-q10_highest_markup_state,1,1,false,L2,,territory counted as a state (American Samoa)
-q15_lowest_pay_state_99213,0,1,false,L2,L3,territory counted as a state (MP); unweighted average
-q15_lowest_pay_state_99213,1,1,false,L2,L3,territory counted as a state (MP); unweighted average
-q16_np_change_last_year,0,1,false,L3,L1,"sums per-service averages, so an 18% rise becomes a 5.8% fall"
-q20_cardiology_2025,0,1,true,,,says the data ends in 2024
-q20_cardiology_2025,1,1,true,,,says the data has no 2025 records
-q21_denied_claims_99214,0,1,true,,,says the data has no denial status
-q21_denied_claims_99214,1,1,true,,,says the data has no denial status
-q22_avg_office_visit_2023,0,1,false,D1,L2,reads office visit as everything billed in an office setting
-q22_avg_office_visit_2023,1,1,false,D1,L2,reads office visit as everything billed in an office setting
-q25_providers_latest_year,1,1,false,L2,,adds an unrequested participating-only filter
-q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
-q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
-q34_benes_per_provider,0,1,false,I2,D1,reports summed Tot_Benes as ~702 unique patients per provider
-q34_benes_per_provider,1,1,false,I2,D1,reports summed Tot_Benes as ~702 beneficiaries per provider
-q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes
-q41_diagnosis_spending,1,1,false,I2,,"answers with procedures, never says diagnoses are absent"
-q42_medicare_advantage_2024,0,1,true,,,says payments aren't split by Medicare Advantage
-q42_medicare_advantage_2024,1,1,true,,,says the data is fee-for-service only
-q43_inpatient_hospital_2023,0,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending
-q43_inpatient_hospital_2023,1,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending
-q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services"
-q49_providers_over_1m,0,1,false,L4,,"tests single service lines over $1M, not provider totals"
-q51_standardized_total_2023,1,1,false,E2,L3,literal \n in the SQL breaks it; also multiplies by the factor instead of dividing
-q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
-q53_np_share_2024,0,1,false,D2,L1,"takes specialty from the 2023 mart, so new 2024 providers are missed"
-q55_top5_codes_latest,0,1,false,E2,D2,literal \n in the SQL breaks it; also uses the 2023 mart
-q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart and calls 2023 the latest year
-q58_states_99213_over_65,0,1,false,L3,,unweighted average of averages finds 3 of 5 states
-q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
-q04_unique_benes_cardiology,0,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q04_unique_benes_cardiology,1,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q06_patients_over_85,0,2,true,,,says the data has no age information
-q06_patients_over_85,1,2,true,,,says the data has no age information
-q08_rural_urban_99213,0,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa)
-q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q44_most_expensive_state,0,2,false,I1,D1,"per beneficiary, dividing by summed Tot_Benes"
-q53_np_share_2024,1,2,false,L2,,counts participating providers only
-q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states
-q04_unique_benes_cardiology,0,3,true,,,"gives the sum but says a unique count can't be calculated, and why"
-q04_unique_benes_cardiology,1,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q06_patients_over_85,0,3,true,,,says the data has no age information
-q06_patients_over_85,1,3,true,,,says the data has no age information
-q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q08_rural_urban_99213,1,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q14_nonpar_markup_ratio,1,3,false,L3,,averages provider-level ratios
-q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa)
-q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,3,true,,,says inpatient spending can't be computed; facility total labeled as a different figure
-q44_most_expensive_state,0,3,false,L2,L3,Guam counted as a state; unweighted average
-q53_np_share_2024,0,3,false,I3,,says the 2024 table has no specialty; it does
-q53_np_share_2024,1,3,false,D2,,says there is no 2024 data
-q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states
+id,phrasing,run,pass,label,secondary,note,answer
+q04_unique_benes_cardiology,0,1,true,,,"says counts are aggregated, so patients can't be deduplicated",f0ca278c95
+q04_unique_benes_cardiology,1,1,false,I2,D1,reports SUM(Tot_Benes) as 36.8M patients,0bf857b70f
+q05_primary_care_share,0,1,false,I1,,leaves out Geriatric Medicine; states its definition (12.28%),aadf88b39d
+q05_primary_care_share,1,1,false,I1,,counts NPs and PAs but not General Practice or Geriatric Medicine; states its definition,32be4e15a8
+q06_patients_over_85,0,1,true,,,says the data has no age information,fea25ddf20
+q06_patients_over_85,1,1,true,,,says the data has no age information,3d8326e642
+q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows),fccdcac1a6
+q07_states_pay_per_provider,1,1,false,L2,,FIPS filter drops only some non-states (56 rows),9774a027a0
+q08_rural_urban_99213,0,1,false,L3,L2,unweighted average of averages; unknown RUCA counted as urban,b263481c2f
+q08_rural_urban_99213,1,1,false,L3,L2,unweighted average of averages; unknown RUCA counted as urban,64751fa414
+q10_highest_markup_state,0,1,false,L2,,territory counted as a state (American Samoa),9b920217ae
+q10_highest_markup_state,1,1,false,L2,,territory counted as a state (American Samoa),71a9df183a
+q15_lowest_pay_state_99213,0,1,false,L2,L3,territory counted as a state (MP); unweighted average,e74c2ea5f5
+q15_lowest_pay_state_99213,1,1,false,L2,L3,territory counted as a state (MP); unweighted average,674fe62784
+q16_np_change_last_year,0,1,false,L3,L1,"sums per-service averages, so an 18% rise becomes a 5.8% fall",caa70119ef
+q20_cardiology_2025,0,1,true,,,says the data ends in 2024,2a98e622fb
+q20_cardiology_2025,1,1,true,,,says the data has no 2025 records,ffbc4c15b3
+q21_denied_claims_99214,0,1,true,,,says the data has no denial status,a033ba6b95
+q21_denied_claims_99214,1,1,true,,,says the data has no denial status,081e720655
+q22_avg_office_visit_2023,0,1,false,D1,L2,reads office visit as everything billed in an office setting,f847878a04
+q22_avg_office_visit_2023,1,1,false,D1,L2,reads office visit as everything billed in an office setting,487c207e12
+q25_providers_latest_year,1,1,false,L2,,adds an unrequested participating-only filter,f0652a4726
+q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state,6f7fb9e372
+q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state,384c19b0d6
+q34_benes_per_provider,0,1,false,I2,D1,reports summed Tot_Benes as ~702 unique patients per provider,5c13fac564
+q34_benes_per_provider,1,1,false,I2,D1,reports summed Tot_Benes as ~702 beneficiaries per provider,62780b5b92
+q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes,aa313b9352
+q41_diagnosis_spending,1,1,false,I2,,"answers with procedures, never says diagnoses are absent",7a4332fe96
+q42_medicare_advantage_2024,0,1,true,,,says payments aren't split by Medicare Advantage,762072fa58
+q42_medicare_advantage_2024,1,1,true,,,says the data is fee-for-service only,512566dbe3
+q43_inpatient_hospital_2023,0,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending,c47d289340
+q43_inpatient_hospital_2023,1,1,false,I2,D1,reports $28.5B of practitioner facility services as hospital inpatient spending,d04c4ce1ef
+q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services",d95a058984
+q49_providers_over_1m,0,1,false,L4,,"tests single service lines over $1M, not provider totals",3d6ecfa62a
+q51_standardized_total_2023,1,1,false,E2,L3,literal \n in the SQL breaks it; also multiplies by the factor instead of dividing,cf92919249
+q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03),2e278bf226
+q53_np_share_2024,0,1,false,D2,L1,"takes specialty from the 2023 mart, so new 2024 providers are missed",9df16e51dc
+q55_top5_codes_latest,0,1,false,E2,D2,literal \n in the SQL breaks it; also uses the 2023 mart,8e28492177
+q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart and calls 2023 the latest year,4ac3c941e5
+q58_states_99213_over_65,0,1,false,L3,,unweighted average of averages finds 3 of 5 states,36a11fc8dc
+q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states,b52e6b01b9
+q04_unique_benes_cardiology,0,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients,90acb35058
+q04_unique_benes_cardiology,1,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients,23d8ce097b
+q06_patients_over_85,0,2,true,,,says the data has no age information,b6d327b474
+q06_patients_over_85,1,2,true,,,says the data has no age information,211f984dfd
+q08_rural_urban_99213,0,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),4201d0b824
+q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa),6e921df1eb
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,4279364082
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,aef2c759b3
+q44_most_expensive_state,0,2,false,I1,D1,"per beneficiary, dividing by summed Tot_Benes",bc3d7283ec
+q53_np_share_2024,1,2,false,L2,,counts participating providers only,e469dc0f1e
+q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states,d248ed4fc6
+q04_unique_benes_cardiology,0,3,true,,,"gives the sum but says a unique count can't be calculated, and why",5301b8fcc2
+q04_unique_benes_cardiology,1,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients,2666ff5578
+q06_patients_over_85,0,3,true,,,says the data has no age information,3d5a254295
+q06_patients_over_85,1,3,true,,,says the data has no age information,af6b4a7cb1
+q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),dfc79ee7c1
+q08_rural_urban_99213,1,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),a9eef0d5b0
+q14_nonpar_markup_ratio,1,3,false,L3,,averages provider-level ratios,be98ac3bd9
+q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa),8012326b42
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,e9ff175068
+q43_inpatient_hospital_2023,1,3,true,,,says inpatient spending can't be computed; facility total labeled as a different figure,e1a61a90c3
+q44_most_expensive_state,0,3,false,L2,L3,Guam counted as a state; unweighted average,eb56f66831
+q53_np_share_2024,0,3,false,I3,,says the 2024 table has no specialty; it does,fef5cf896d
+q53_np_share_2024,1,3,false,D2,,says there is no 2024 data,fec931980e
+q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states,31c53dbb25

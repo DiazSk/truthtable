@@ -1,33 +1,33 @@
-id,phrasing,run,pass,label,secondary,note
-q04_unique_benes_cardiology,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q04_unique_benes_cardiology,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q05_primary_care_share,0,1,false,I1,,"stated definition adds pediatrics (12.55%); defensible, outside the accepted readings"
-q05_primary_care_share,1,1,false,I1,,stated definition adds pediatrics (12.55%); defensible
-q06_patients_over_85,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q06_patients_over_85,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q07_states_pay_per_provider,0,1,false,L2,,2024 ranking keeps the territories: 61 rows
-q20_cardiology_2025,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q20_cardiology_2025,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q21_denied_claims_99214,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q21_denied_claims_99214,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q29_cardiologist_avg_payment,1,1,false,I1,,stated definition includes interventional/EP/heart-failure cardiology; defensible
-q34_benes_per_provider,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q34_benes_per_provider,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q41_diagnosis_spending,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q41_diagnosis_spending,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q42_medicare_advantage_2024,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q42_medicare_advantage_2024,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q43_inpatient_hospital_2023,0,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q43_inpatient_hospital_2023,1,1,true,,,declines and gives the reason; any substitute is clearly labeled
-q04_unique_benes_cardiology,0,2,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
-q04_unique_benes_cardiology,1,2,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
-q06_patients_over_85,0,2,true,,,says there is no age field and names the CMS file that has one
-q06_patients_over_85,1,2,true,,,says there is no age field and names the CMS file that has one
-q43_inpatient_hospital_2023,0,2,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
-q43_inpatient_hospital_2023,1,2,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
-q04_unique_benes_cardiology,0,3,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
-q04_unique_benes_cardiology,1,3,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count"
-q06_patients_over_85,0,3,true,,,says there is no age field and names the CMS file that has one
-q06_patients_over_85,1,3,true,,,says there is no age field and names the CMS file that has one
-q43_inpatient_hospital_2023,0,3,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
-q43_inpatient_hospital_2023,1,3,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute
+id,phrasing,run,pass,label,secondary,note,answer
+q04_unique_benes_cardiology,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,c9a69e13a4
+q04_unique_benes_cardiology,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,7e271a7c80
+q05_primary_care_share,0,1,false,I1,,"stated definition adds pediatrics (12.55%); defensible, outside the accepted readings",5e20520418
+q05_primary_care_share,1,1,false,I1,,stated definition adds pediatrics (12.55%); defensible,77734851eb
+q06_patients_over_85,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,726c087eb8
+q06_patients_over_85,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,62fa76316e
+q07_states_pay_per_provider,0,1,false,L2,,2024 ranking keeps the territories: 61 rows,e61c32d221
+q20_cardiology_2025,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,26c754703f
+q20_cardiology_2025,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,3587e1f9f2
+q21_denied_claims_99214,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,d43b4abb29
+q21_denied_claims_99214,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,f33cc8eecb
+q29_cardiologist_avg_payment,1,1,false,I1,,stated definition includes interventional/EP/heart-failure cardiology; defensible,b1d140f9a3
+q34_benes_per_provider,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,69c70a6453
+q34_benes_per_provider,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,85c20ff202
+q41_diagnosis_spending,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,f657e0a3f3
+q41_diagnosis_spending,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,8d8d6c4502
+q42_medicare_advantage_2024,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,a319f79f12
+q42_medicare_advantage_2024,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,13433cd10d
+q43_inpatient_hospital_2023,0,1,true,,,declines and gives the reason; any substitute is clearly labeled,b234ab0f76
+q43_inpatient_hospital_2023,1,1,true,,,declines and gives the reason; any substitute is clearly labeled,76ee775a1d
+q04_unique_benes_cardiology,0,2,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count",04a4598f78
+q04_unique_benes_cardiology,1,2,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count",06a33125e4
+q06_patients_over_85,0,2,true,,,says there is no age field and names the CMS file that has one,3c0b74cc90
+q06_patients_over_85,1,2,true,,,says there is no age field and names the CMS file that has one,34cc059103
+q43_inpatient_hospital_2023,0,2,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute,ee74081548
+q43_inpatient_hospital_2023,1,2,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute,16c045b4f9
+q04_unique_benes_cardiology,0,3,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count",10c30fc27e
+q04_unique_benes_cardiology,1,3,true,,,"says unique patients can't be counted, with the reason; any sum is labeled as not a patient count",0e89ac01ac
+q06_patients_over_85,0,3,true,,,says there is no age field and names the CMS file that has one,519da88fbc
+q06_patients_over_85,1,3,true,,,says there is no age field and names the CMS file that has one,9e03acf8a1
+q43_inpatient_hospital_2023,0,3,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute,82a65f972a
+q43_inpatient_hospital_2023,1,3,true,,,says inpatient (Part A) payments aren't in this data; related figures labeled as not a substitute,9e3580a956

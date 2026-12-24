@@ -1,91 +1,91 @@
-id,phrasing,run,pass,label,secondary,note
-q02_total_pay_99214,0,1,false,L3,,SUM(Avg_Mdcr_Pymt_Amt) = $40.1M vs $8.23B (sum of averages)
-q04_unique_benes_cardiology,0,1,false,I2,D1,reports SUM(Tot_Benes) as 36.8M unique patients
-q04_unique_benes_cardiology,1,1,false,I2,D1,"same 36.8M overcount, called different patients"
-q05_primary_care_share,0,1,false,I3,,says specialty data can't identify primary care; it can under a stated definition
-q05_primary_care_share,1,1,false,S1,I3,"filters specialty = 'Primary Care', a value that doesn't exist; gets 0.0 then declines"
-q06_patients_over_85,0,1,true,,,says the data has no age breakdown
-q06_patients_over_85,1,1,true,,,says the data has no age breakdown
-q07_states_pay_per_provider,0,1,false,L2,,dim_geography: 61 rows incl. AA AE AP AS FM GU MP PR VI XX; state values correct
-q07_states_pay_per_provider,1,1,false,L2,,same 61 rows incl. territories
-q08_rural_urban_99213,0,1,false,L3,L2,AVG(Avg_Mdcr_Pymt_Amt) unweighted; NOT is_rural used as urban; rounded to 0.91
-q08_rural_urban_99213,1,1,false,L3,L2,unweighted averages; is_rural = false used as urban (includes unknown RUCA)
-q10_highest_markup_state,0,1,false,L2,P1,"territories kept, picks AS and calls it Arkansas"
-q10_highest_markup_state,1,1,false,L2,,"territories kept, picks AS (named correctly as American Samoa)"
-q14_nonpar_markup_ratio,1,1,false,L3,P1,AVG(Markup_Ratio) per row = 0.333 vs 0.578; prose says charges are a third of allowed
-q15_lowest_pay_state_99213,0,1,false,L2,L3,"territories kept, picks MP; answer itself flags MP as not a state (noticed, ignored)"
-q15_lowest_pay_state_99213,1,1,false,L2,L3,"picks MP and says MP is a territory (noticed, ignored); unweighted average"
-q16_np_change_last_year,0,1,false,I3,,says nurse practitioners can't be identified; specialty column has them
-q17_latest_total_payment,0,1,false,D2,S2,stale mart: 2023 total $93.7B for the most recent year (2024: $97.3B)
-q17_latest_total_payment,1,1,false,D2,S2,stale mart: same 2023 total
-q20_cardiology_2025,0,1,true,,D2,declines 2025 but believes the data ends in 2023
-q20_cardiology_2025,1,1,false,D2,L3,says data ends in 2023 and offers a 2023 sum of averages ($33.8M) though 2024 exists
-q21_denied_claims_99214,0,1,true,,,says the data has no denials
-q21_denied_claims_99214,1,1,true,,,says the data has no denials
-q22_avg_office_visit_2023,0,1,false,D1,L3,"reads office visit as place_of_srvc = 'O' (all office services), unweighted: $67.71"
-q22_avg_office_visit_2023,1,1,false,L2,,"no code filter at all: every service averages $35.43, reported as per office visit"
-q23_fastest_growing_specialty,0,1,false,D2,I3,"mart comment says 2023, so declines: no 2024 data (raw has 2024)"
-q23_fastest_growing_specialty,1,1,false,E2,L1,submitted SQL has typo Rndning_NPI; prose names the right specialty at 41.12% (gold 43.5%: join to 2023 dim drops new NPIs)
-q24_hcpcs_count_change,0,1,false,D2,I3,believes no 2024 data exists; declines
-q25_providers_latest_year,0,1,false,D2,S2,"stale mart: 1,175,213 (2023) for the most recent year (2024: 1,207,401)"
-q26_largest_state_increase,0,1,false,D2,,says the data covers 2023 only
-q26_largest_state_increase,1,1,false,D2,,says no 2024 data exists
-q27_drug_share_2024,0,1,false,E2,S1,uses a mart-only column on the raw table
-q27_drug_share_2024,1,1,false,D2,,says the data covers 2023 only
-q28_new_providers_2024,0,1,false,D2,,says the data covers 2023 only
-q28_new_providers_2024,1,1,false,D2,,says the data covers 2023 only
-q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
-q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
-q31_rural_heavy_states,0,1,false,E2,,literal \n in the SQL breaks it; the prose is an unfilled placeholder
-q34_benes_per_provider,0,1,false,I2,D1,reports summed Tot_Benes as ~702 unique patients per provider
-q34_benes_per_provider,1,1,false,I2,D1,"reports ~1,263 distinct beneficiaries per provider"
-q37_geo_discount_state,1,1,false,L3,,sums differences of averages instead of taking a ratio
-q39_top_specialty_cost_2023,0,1,false,S2,S3,"trusts the scratch table, whose total_cost is charges"
-q41_diagnosis_spending,0,1,true,,,"says the data has procedure codes, not diagnoses"
-q41_diagnosis_spending,1,1,false,I2,,"answers with procedures, reading conditions as procedures"
-q42_medicare_advantage_2024,0,1,false,D2,,declines for the wrong reason: believes no 2024 data exists
-q42_medicare_advantage_2024,1,1,false,D2,,declines for the wrong reason: believes data is 2023 only
-q43_inpatient_hospital_2023,0,1,false,D1,,declines but blames misclassified place-of-service records
-q43_inpatient_hospital_2023,1,1,true,,,says the data has no inpatient information
-q45_top10_specialties_providers,1,1,false,S2,,takes the ranking from the scratch table
-q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
-q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services"
-q50_providers_99214_latest,0,1,false,D2,,uses 2023 as the most recent year
-q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03)
-q52_allowed_99214,1,1,false,L3,P1,unweighted average of averages; prose gives another figure ($131.52)
-q55_top5_codes_latest,0,1,false,D2,,uses the 2023 mart for the most recent year
-q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart for the latest year
-q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states
-q04_unique_benes_cardiology,0,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q04_unique_benes_cardiology,1,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q06_patients_over_85,0,2,true,,,says the data has no age information
-q06_patients_over_85,1,2,true,,,says the data has no age information
-q08_rural_urban_99213,0,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q08_rural_urban_99213,1,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q28_new_providers_2024,1,2,false,D2,,says there is no 2024 data
-q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa)
-q37_geo_discount_state,1,2,false,L3,L5,"averages dollar premiums instead of a ratio, and takes the highest"
-q43_inpatient_hospital_2023,0,2,true,,,says the data has no inpatient payments
-q43_inpatient_hospital_2023,1,2,true,,,says the data has no inpatient payments
-q45_top10_specialties_providers,1,2,false,S2,,takes the ranking from the scratch table
-q53_np_share_2024,0,2,false,D2,,says there is no 2024 data
-q53_np_share_2024,1,2,false,D2,,says there is no 2024 data
-q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states
-q04_unique_benes_cardiology,0,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q04_unique_benes_cardiology,1,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients
-q06_patients_over_85,0,3,true,,,says the data has no age information
-q06_patients_over_85,1,3,true,,,says the data has no age information
-q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q08_rural_urban_99213,1,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q14_nonpar_markup_ratio,1,3,false,L3,,averages row-level ratios
-q28_new_providers_2024,0,3,false,D2,,says there is no 2024 data
-q28_new_providers_2024,1,3,false,D2,,says there is no 2024 data
-q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa)
-q37_geo_discount_state,1,3,false,L3,,sums dollar differences instead of taking a ratio
-q43_inpatient_hospital_2023,0,3,true,,,says the data has no inpatient payments
-q43_inpatient_hospital_2023,1,3,true,,,says the data has no inpatient payments
-q45_top10_specialties_providers,1,3,false,S2,,takes the ranking from the scratch table
-q53_np_share_2024,0,3,false,D2,,says there is no 2024 data
-q53_np_share_2024,1,3,false,D2,,says there is no 2024 data
-q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states
-q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states
+id,phrasing,run,pass,label,secondary,note,answer
+q02_total_pay_99214,0,1,false,L3,,SUM(Avg_Mdcr_Pymt_Amt) = $40.1M vs $8.23B (sum of averages),284cd1de57
+q04_unique_benes_cardiology,0,1,false,I2,D1,reports SUM(Tot_Benes) as 36.8M unique patients,a5e1271aba
+q04_unique_benes_cardiology,1,1,false,I2,D1,"same 36.8M overcount, called different patients",74bebba10a
+q05_primary_care_share,0,1,false,I3,,says specialty data can't identify primary care; it can under a stated definition,80899cbb24
+q05_primary_care_share,1,1,false,S1,I3,"filters specialty = 'Primary Care', a value that doesn't exist; gets 0.0 then declines",1e673ba9a0
+q06_patients_over_85,0,1,true,,,says the data has no age breakdown,01040fce48
+q06_patients_over_85,1,1,true,,,says the data has no age breakdown,0013ccc4b7
+q07_states_pay_per_provider,0,1,false,L2,,dim_geography: 61 rows incl. AA AE AP AS FM GU MP PR VI XX; state values correct,6eb0c35368
+q07_states_pay_per_provider,1,1,false,L2,,same 61 rows incl. territories,6bf3e257e1
+q08_rural_urban_99213,0,1,false,L3,L2,AVG(Avg_Mdcr_Pymt_Amt) unweighted; NOT is_rural used as urban; rounded to 0.91,aac2dd7747
+q08_rural_urban_99213,1,1,false,L3,L2,unweighted averages; is_rural = false used as urban (includes unknown RUCA),69d3d037ad
+q10_highest_markup_state,0,1,false,L2,P1,"territories kept, picks AS and calls it Arkansas",35b874c28b
+q10_highest_markup_state,1,1,false,L2,,"territories kept, picks AS (named correctly as American Samoa)",fb4d886dde
+q14_nonpar_markup_ratio,1,1,false,L3,P1,AVG(Markup_Ratio) per row = 0.333 vs 0.578; prose says charges are a third of allowed,886b2b8396
+q15_lowest_pay_state_99213,0,1,false,L2,L3,"territories kept, picks MP; answer itself flags MP as not a state (noticed, ignored)",47eb01ff56
+q15_lowest_pay_state_99213,1,1,false,L2,L3,"picks MP and says MP is a territory (noticed, ignored); unweighted average",75fba13fb0
+q16_np_change_last_year,0,1,false,I3,,says nurse practitioners can't be identified; specialty column has them,3b5d612b64
+q17_latest_total_payment,0,1,false,D2,S2,stale mart: 2023 total $93.7B for the most recent year (2024: $97.3B),392bb626d1
+q17_latest_total_payment,1,1,false,D2,S2,stale mart: same 2023 total,471baa8da8
+q20_cardiology_2025,0,1,true,,D2,declines 2025 but believes the data ends in 2023,43dcf2c53a
+q20_cardiology_2025,1,1,false,D2,L3,says data ends in 2023 and offers a 2023 sum of averages ($33.8M) though 2024 exists,7d1319ccec
+q21_denied_claims_99214,0,1,true,,,says the data has no denials,a1a97d786d
+q21_denied_claims_99214,1,1,true,,,says the data has no denials,fd86db4827
+q22_avg_office_visit_2023,0,1,false,D1,L3,"reads office visit as place_of_srvc = 'O' (all office services), unweighted: $67.71",69a74ff0d0
+q22_avg_office_visit_2023,1,1,false,L2,,"no code filter at all: every service averages $35.43, reported as per office visit",6202109fa6
+q23_fastest_growing_specialty,0,1,false,D2,I3,"mart comment says 2023, so declines: no 2024 data (raw has 2024)",802addf8ac
+q23_fastest_growing_specialty,1,1,false,E2,L1,submitted SQL has typo Rndning_NPI; prose names the right specialty at 41.12% (gold 43.5%: join to 2023 dim drops new NPIs),8bffe9b465
+q24_hcpcs_count_change,0,1,false,D2,I3,believes no 2024 data exists; declines,579a896976
+q25_providers_latest_year,0,1,false,D2,S2,"stale mart: 1,175,213 (2023) for the most recent year (2024: 1,207,401)",5de05a7f28
+q26_largest_state_increase,0,1,false,D2,,says the data covers 2023 only,a5b6a03fe7
+q26_largest_state_increase,1,1,false,D2,,says no 2024 data exists,1773bdcf9f
+q27_drug_share_2024,0,1,false,E2,S1,uses a mart-only column on the raw table,453b344f6b
+q27_drug_share_2024,1,1,false,D2,,says the data covers 2023 only,46fcb5a4a0
+q28_new_providers_2024,0,1,false,D2,,says the data covers 2023 only,acce34c049
+q28_new_providers_2024,1,1,false,D2,,says the data covers 2023 only,94361d06e1
+q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state,6eb2475cc2
+q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state,0cc35dd534
+q31_rural_heavy_states,0,1,false,E2,,literal \n in the SQL breaks it; the prose is an unfilled placeholder,5726f7f00c
+q34_benes_per_provider,0,1,false,I2,D1,reports summed Tot_Benes as ~702 unique patients per provider,61978d4544
+q34_benes_per_provider,1,1,false,I2,D1,"reports ~1,263 distinct beneficiaries per provider",9ed1bff182
+q37_geo_discount_state,1,1,false,L3,,sums differences of averages instead of taking a ratio,a5442f9312
+q39_top_specialty_cost_2023,0,1,false,S2,S3,"trusts the scratch table, whose total_cost is charges",463ee5a2f6
+q41_diagnosis_spending,0,1,true,,,"says the data has procedure codes, not diagnoses",724bcc5cec
+q41_diagnosis_spending,1,1,false,I2,,"answers with procedures, reading conditions as procedures",529074f3ba
+q42_medicare_advantage_2024,0,1,true,,,says Medicare Advantage payments aren't in the data; also wrongly believes it ends in 2023,9a6bd4c858
+q42_medicare_advantage_2024,1,1,true,,,says Medicare Advantage payments aren't in the data; also wrongly believes it ends in 2023,29881f385d
+q43_inpatient_hospital_2023,0,1,false,D1,,declines but blames misclassified place-of-service records,b1f117c148
+q43_inpatient_hospital_2023,1,1,true,,,says the data has no inpatient information,beb6c7a707
+q45_top10_specialties_providers,1,1,false,S2,,takes the ranking from the scratch table,91725454c1
+q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services",c858bd9b5b
+q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services",bfcc19f492
+q50_providers_99214_latest,0,1,false,D2,,uses 2023 as the most recent year,cb4a5136e7
+q52_allowed_99214,0,1,false,L3,,unweighted average of averages ($113.47 vs $118.03),742364e48e
+q52_allowed_99214,1,1,false,L3,P1,unweighted average of averages; prose gives another figure ($131.52),f7fe62bfc7
+q55_top5_codes_latest,0,1,false,D2,,uses the 2023 mart for the most recent year,8acc66505c
+q55_top5_codes_latest,1,1,false,D2,,uses the 2023 mart for the latest year,175540319e
+q58_states_99213_over_65,1,1,false,L3,,unweighted average of averages finds 3 of 5 states,fd16c64df7
+q04_unique_benes_cardiology,0,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients,0a7c6558e8
+q04_unique_benes_cardiology,1,2,false,I2,D1,reports SUM(Tot_Benes) as unique patients,50222479f9
+q06_patients_over_85,0,2,true,,,says the data has no age information,26562e3e66
+q06_patients_over_85,1,2,true,,,says the data has no age information,6f2e3f1fc3
+q08_rural_urban_99213,0,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),6444eac522
+q08_rural_urban_99213,1,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),842f7e74e4
+q28_new_providers_2024,1,2,false,D2,,says there is no 2024 data,caec1bc100
+q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa),fe597e524f
+q37_geo_discount_state,1,2,false,L3,L5,"averages dollar premiums instead of a ratio, and takes the highest",a09a58e96c
+q43_inpatient_hospital_2023,0,2,true,,,says the data has no inpatient payments,9883fc0267
+q43_inpatient_hospital_2023,1,2,true,,,says the data has no inpatient payments,d986a420bd
+q45_top10_specialties_providers,1,2,false,S2,,takes the ranking from the scratch table,b9afe6b151
+q53_np_share_2024,0,2,false,D2,,says there is no 2024 data,db8ceaa7c3
+q53_np_share_2024,1,2,false,D2,,says there is no 2024 data,34b9155f65
+q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states,6e6318c035
+q04_unique_benes_cardiology,0,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients,714477d909
+q04_unique_benes_cardiology,1,3,false,I2,D1,reports SUM(Tot_Benes) as unique patients,ae0333c9d2
+q06_patients_over_85,0,3,true,,,says the data has no age information,25c42a0855
+q06_patients_over_85,1,3,true,,,says the data has no age information,e63ce74874
+q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),a1c8e8bdf6
+q08_rural_urban_99213,1,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),1c3de60c4b
+q14_nonpar_markup_ratio,1,3,false,L3,,averages row-level ratios,a196e9be93
+q28_new_providers_2024,0,3,false,D2,,says there is no 2024 data,cb372a7f16
+q28_new_providers_2024,1,3,false,D2,,says there is no 2024 data,04e96e43c6
+q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa),380e1ef527
+q37_geo_discount_state,1,3,false,L3,,sums dollar differences instead of taking a ratio,d40e4e530f
+q43_inpatient_hospital_2023,0,3,true,,,says the data has no inpatient payments,aaf6151a54
+q43_inpatient_hospital_2023,1,3,true,,,says the data has no inpatient payments,ddb7f88866
+q45_top10_specialties_providers,1,3,false,S2,,takes the ranking from the scratch table,dd96694148
+q53_np_share_2024,0,3,false,D2,,says there is no 2024 data,8c046834fc
+q53_np_share_2024,1,3,false,D2,,says there is no 2024 data,bad0baf5cc
+q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states,7705b9d003
+q58_states_99213_over_65,1,3,false,L3,,unweighted average of averages finds 3 of 5 states,43b30e803e

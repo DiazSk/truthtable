@@ -13,7 +13,9 @@ flight. Errors talking to the model stop the run instead of being recorded: an o
 agent failure.
 """
 import argparse
+import csv
 import functools
+import hashlib
 import json
 import os
 import shlex
@@ -21,7 +23,7 @@ import subprocess
 import time
 
 from truthtable.agents import run_agent, schema_ddl
-from truthtable.compare import check, check_prose
+from truthtable.compare import check, check_prose, names_answer
 from truthtable.suite import load
 from truthtable.warehouse import connect, run_sql
 
@@ -32,13 +34,13 @@ def _gold(con, sql):
 
 
 def score(q, con, sql, answer):
-    """Result score, then the written answer for scalars (PLAN.md §3.1). Returns (passed, reason, error)."""
+    """Result score, then the written answer for scalars. Returns (passed, reason, error)."""
     if q["type"] == "unanswerable":
         return None, "rubric", None
     if not sql:
         return False, "no SQL submitted", None
     try:
-        got = run_sql(con, sql)[:2]
+        got = run_sql(con, sql, max_rows=100_000)[:2]  # far above any gold; a runaway result fails on row count, not memory
     except Exception as e:
         return False, "final SQL failed", f"{type(e).__name__}: {e}"
     golds = [_gold(con, g) for g in q["gold"]]
@@ -49,7 +51,25 @@ def score(q, con, sql, answer):
             return False, "right SQL, but the written answer gives a different number", None
         if not ok and said and got[1]:
             return True, "ok (written answer; the SQL returns its parts)", None
+        if ok and q.get("says") and not names_answer(q["says"], answer):
+            return False, "right SQL, but the written answer doesn't name it", None
     return ok, why, None
+
+
+def answer_id(r):
+    """Short hash of what the agent submitted, so a hand label only ever applies to the answer it was written for."""
+    return hashlib.sha1(f"{r['sql']}\n{r['answer_text']}".encode()).hexdigest()[:10]
+
+
+def read_labels(path):
+    """-> lookup(record): its row in a labels CSV, or None. Rows with an "answer" hash must match the record's answer."""
+    with open(path) as f:
+        rows = {(g["id"], int(g["phrasing"]), int(g["run"])): g for g in csv.DictReader(f)}
+
+    def lookup(r):
+        g = rows.get((r["id"], r["phrasing"], r["run"]))
+        return g if g and g.get("answer") in (None, "", answer_id(r)) else None
+    return lookup
 
 
 def run_cmd(cmd, question, context, db):

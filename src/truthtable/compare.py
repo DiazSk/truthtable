@@ -1,4 +1,4 @@
-"""Compare an agent's result set to the gold result set (spec: PLAN.md §3).
+"""Compare an agent's result set to the gold result set (see README, How it works).
 
 A result is (column_names, rows). Columns are matched by values, not names, and extra
 agent columns are allowed. Entry point: check().
@@ -167,6 +167,11 @@ def check_prose(golds, got, text, unit=None, question=""):
         return any(math.isclose(v, x, rel_tol=REL) or (digits >= min_digits and round(x, decimals) == v)
                    for x in (abs(float(target)) / mult * f for f in scales))
 
+    def rounded(n, target):  # "about 35,600" for 35,573: right, so not a contradiction (it never earns a pass by itself)
+        v, mult, decimals, digits = n
+        x, step = abs(float(target)) / mult, 10 ** (len(f"{v:.0f}") - len(f"{v:.0f}".rstrip("0"))) if v else 1
+        return digits >= 2 and round(x / step) * step == v and math.isclose(v, x, rel_tol=0.005)
+
     numbers = list(_written(text))
     wrong = [c for row in got[1][:1000] for c in row if _num(c)
              and not any(same(v, float(c) * f) for v in values for f in scales)]
@@ -174,7 +179,13 @@ def check_prose(golds, got, text, unit=None, question=""):
         return True
     asked = set(_written(question))
     own = [n for n in numbers if n not in asked]
-    return False if own and not any(says(n, v, 1, (1, 100, 0.01)) for n in numbers for v in values) else None
+    return False if own and not any(says(n, v, 1, (1, 100, 0.01)) or rounded(n, v) for n in numbers for v in values) else None
+
+
+def names_answer(says, text):
+    """Does the written answer name one of the accepted spellings? SQL blocks don't count as writing it."""
+    text = " ".join(re.sub(r"```.*?(```|$)", " ", text, flags=re.S).split())  # split: gpt-oss writes "North\u202fDakota"
+    return bool(re.search(r"(?<!\w)(" + "|".join(map(re.escape, says)) + r")(?!\w)", text, re.I))
 
 
 def check(qtype, golds, got, *, k=None, rank_col=None, unit=None):
@@ -182,7 +193,7 @@ def check(qtype, golds, got, *, k=None, rank_col=None, unit=None):
 
     golds: the accept-set, a list of gold results; golds[0] is the primary interpretation.
     Returns (passed, reason). passed is None for `unanswerable`: no result set decides it,
-    the rubric judge does (PLAN.md §3.5).
+    a grader does (the labels CSV).
     """
     if qtype == "unanswerable":
         return None, "rubric"

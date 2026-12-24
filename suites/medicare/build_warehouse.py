@@ -1,6 +1,6 @@
 """Build medicare.duckdb: raw CMS layer (2023 + 2024), the 2023 star schema, one decoy table.
 
-    uv run suites/medicare/build_warehouse.py ~/GitHub/azure-healthcare-platform/data PHY_R26_P05_V10_D24_Prov_Svc.csv
+    uv run suites/medicare/build_warehouse.py ../medicare-reimbursement-gap-analyzer/data PHY_R26_P05_V10_D24_Prov_Svc.csv
 
 The second argument is the CMS CY2024 "by Provider and Service" CSV (3.25 GB):
 https://data.cms.gov/sites/default/files/2026-05/b5ebab5a-f490-418a-9bce-4b9f31419356/PHY_R26_P05_V10_D24_Prov_Svc.csv

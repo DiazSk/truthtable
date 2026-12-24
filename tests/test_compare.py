@@ -155,3 +155,19 @@ def test_right_sql_is_not_contradicted_by_percent_wording_or_the_questions_own_n
 
 def test_rounded_fraction_matches_a_percent_beside_counts():  # gpt-oss on q53
     assert check("scalar", [(["p"], [(15.543551810873106,)])], (["n", "np", "f"], [(1207401, 187673, 0.1554)]), unit="percent")[0]
+
+
+def test_a_name_must_be_in_the_written_answer():
+    from truthtable.compare import names_answer
+    says = ["ND", "North Dakota"]
+    assert names_answer(says, "North\u202fDakota pays the least.") and names_answer(says, "It is ND.")
+    assert not names_answer(says, "Texas and Nevada tie.")
+    assert not names_answer(says, "Run this to find out: ```sql\nSELECT 'ND'\n```")
+
+
+def test_a_number_rounded_to_hundreds_is_not_a_contradiction():
+    from truthtable.compare import check_prose
+    said = lambda gold, text, sql: check_prose([(["g"], [(gold,)])], (["x"], [(sql,)]), text)
+    assert said(35573, "About 35,600 providers.", 35573) is not False
+    assert said(35573, "About 36,900 providers.", 35573) is False
+    assert not said(35573, "About 35,600 providers.", 41000)  # never earns a pass when the SQL is wrong

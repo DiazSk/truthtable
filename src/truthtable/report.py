@@ -12,7 +12,6 @@ and redact (a regex replaced in everything the agents wrote, for pages you publi
 """
 import argparse
 import base64
-import csv
 import json
 import math
 import os
@@ -26,6 +25,7 @@ from string import Template
 import yaml
 
 from truthtable.classify import Suite, classify
+from truthtable.run import read_labels
 from truthtable.suite import load
 from truthtable.warehouse import connect
 
@@ -67,17 +67,17 @@ def label_all(suite, paths, labels_dir=None):
     """-> every record, failures carrying "label" and "note"; and how many labels came from CSVs."""
     out, from_csv = [], 0
     for path in paths:
-        given = {}
+        given = lambda r: None
         hand = labels_dir and os.path.join(labels_dir, os.path.splitext(os.path.basename(path))[0] + ".csv")
         if hand and os.path.exists(hand):
-            with open(hand) as f:
-                given = {(g["id"], int(g["phrasing"]), int(g["run"])): g for g in csv.DictReader(f) if g["label"]}
+            given = read_labels(hand)
         with open(path) as f:
             for r in map(json.loads, f):
                 if r["pass"] is False:
-                    g = given.get((r["id"], r["phrasing"], r["run"]))
-                    from_csv += bool(g)
-                    r["label"], r["note"] = (g["label"], g["note"]) if g else classify(suite, r)[::2]
+                    g = given(r)
+                    labeled = bool(g and g["label"])
+                    from_csv += labeled
+                    r["label"], r["note"] = (g["label"], g["note"]) if labeled else classify(suite, r)[::2]
                 out.append(r)
     return out, from_csv
 
@@ -243,9 +243,8 @@ def build(qs, records, from_csv, answers, story=None):
                   for i in order],
             "a": [{"q": place[r["id"]], "p": r["phrasing"], "m": r["model"], "c": r["context"], "ok": r["pass"], "l": r.get("label"), "n": note(r),
                    "t": r.get("question") or qs[r["id"]]["question"][r["phrasing"]], "a": r["answer_text"], "s": r["sql"]} for r in first]}
-    for e in story.get("examples", []):
-        qid, ph, m, c = e["answer"].split("/")
-        assert (qid, int(ph), m, c) in index, f"story example not in results: {e['answer']}"
+    here = {f"{q}/{ph}/{m}/{c}" for q, ph, m, c in index}
+    shown = [e for e in story.get("examples", []) if e["answer"] in here]  # a story can name agents you didn't run
     all_failed = sum(r["pass"] is False for r in records)
     source = "Reasons were assigned by rules that compare the AI's SQL with the correct SQL." if not from_csv else \
         "Reasons come from the published label files." if from_csv == all_failed else "Reasons come from label files where they exist, and from rules otherwise."
@@ -254,7 +253,7 @@ def build(qs, records, from_csv, answers, story=None):
     intro = story.get("intro") or (f"{'One AI' if len(models) == 1 else f'{len(models)} AIs'} took the same test: {n} question{'s' * (n > 1)} about one set of data, "
                                    f"each asked {wordings} way{'s' * (wordings > 1)}. The right answers were worked out in advance.")
     examples = "".join(f'<li><a href="#{escape(e["answer"])}"><h3>{escape(e["asked"])}</h3><p class=said><span>{escape(agent(e["answer"].split("/")[2], names))} said</span>{escape(e["said"])}</p>'
-                       f'<p><span>The truth</span>{escape(e["truth"])}</p></a></li>' for e in story.get("examples", []))
+                       f'<p><span>The truth</span>{escape(e["truth"])}</p></a></li>' for e in shown)
     caveats = "".join(f"<li>{escape(c)}</li>" for c in story.get("caveats", []))
     return Template((HERE / "report.html").read_text()).substitute(
         title=title, plain=escape(finding or intro), intro=escape(intro), answer=f"<p class=answer>{escape(story['answer'])}</p>" if story.get("answer") else "", finding=escape(finding), scores=scores(groups, models, contexts, names, story.get("about", {})),

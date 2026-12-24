@@ -1,6 +1,6 @@
 """Load a question suite and prove its gold answers.
 
-Every gold SQL must agree with an independent gold_alt (PLAN.md §1.5): two formulations
+Every gold SQL must agree with an independent gold_alt where a second route exists: two formulations
 that agree are much less likely to share a bug.
 
     python -m truthtable.suite suites/medicare/questions.yaml medicare.duckdb

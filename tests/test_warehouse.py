@@ -41,3 +41,11 @@ def test_timeout_kills_query_and_connection_survives(con):
         run_sql(con, slow, timeout=1)
     assert time.monotonic() - start < 5
     assert run_sql(con, "SELECT 1")[1] == [(1,)]
+
+
+def test_one_query_cannot_change_what_a_later_one_returns(con):
+    run_sql(con, "CREATE TEMP MACRO sum(x) AS 0; SELECT 0")
+    assert run_sql(con, "SELECT sum(a) FROM t")[1] == [(4950,)]
+    with pytest.raises(duckdb.Error):
+        run_sql(con, "BEGIN; SELECT nope")
+    assert run_sql(con, "SELECT 1")[1] == [(1,)]

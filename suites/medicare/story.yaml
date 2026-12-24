@@ -29,10 +29,13 @@ examples:
     truth: This data can't say. The AI added up each doctor's patient count, so anyone who saw two doctors was counted twice.
 sheet_note: 99213 and 99214 are Medicare's billing codes for two common office visits.
 caveats:
-  - Claude is on both sides of this test. This project was built with Claude Code, and Claude drafted the questions, the right answers and the reasons for each failure. Claude Code then got the top score. Each right answer had to match a second calculation done a different way, and everything is public to check, but a home advantage can't be ruled out.
-  - Each score comes from taking the test once. When 40 of the 120 items were repeated three times, the free AIs changed their result on 8% to 28% of them. Claude Code never did.
-  - Every AI is marked wrong on “primary care” because it has no official definition. Claude Code's answers were reasonable, but they included children's doctors, which the test's accepted definitions don't.
+  - Claude is on both sides of this test. This project was built with Claude Code. Claude drafted the questions, the right answers and the reasons for each failure, and graded the answers to the 8 questions the data can't answer. Claude Code then got the top score.
+  - Every question's main answer was worked out two ways that had to match. Another 17 accepted answers, mostly the same calculation for a different year, were not, and most of the credit from them went to Claude Code. Without them it scores 93% on its own and 88% with notes. The order of the four AIs stays the same.
+  - The notes were written after seeing Qwen3's first wrong answers, and they address some of them directly.
+  - Each score comes from taking the test once. When 40 of the 120 items were repeated three times, the free AIs changed their result on 8% to 28% of them. Claude Code never did, but none of the questions it had failed were among those 40.
+  - Every AI is marked wrong on “primary care”. The test accepts two definitions of it. Claude Code and gpt-oss sometimes stated a reasonable one of their own, and that still counts as wrong here.
   - Claude sorted the wrong answers by cause. A second AI model checked 60 of them without seeing the first one's choices and agreed on 57. No person has checked them yet.
-  - Some grading rules were corrected after early results came in. Every correction was applied to every AI.
+  - Some grading rules were corrected after results came in. Every correction was applied to every AI.
+  - The public payment records leave out any service a provider gave to fewer than 11 patients, so the answers describe those records, not all of Medicare.
   - Claude Code is told today's date. The free AIs are not. They ran on a gaming laptop, and the 20B or 8B in their names is their size.
   - The payment records are public, from the Centers for Medicare & Medicaid Services (2023 and 2024), which has no connection to this project. Provider ID numbers are removed from the answers shown here.

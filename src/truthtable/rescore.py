@@ -5,16 +5,16 @@
 - Replays the loop's final-answer rule over each stored transcript, so runs recorded before a
   loop fix count the way the fixed loop would have ended them.
 - Re-runs every submitted SQL against the current gold (picks up accept-set additions).
-- Applies hand grades (csv: id,phrasing,run,pass,note) to unanswerable items until the
-  rubric judge exists.
+- Applies hand grades (csv: id,phrasing,run,pass,note[,answer]) to unanswerable items. "answer" is a
+  hash of the graded answer (truthtable.run.answer_id): grades written for another answer are ignored.
+  Without a grade in the CSV, an earlier hand grade of the same answer is kept.
 """
-import csv
 import json
 import os
 import sys
 
 from truthtable.agents import final_answer, sql_in
-from truthtable.run import score
+from truthtable.run import answer_id, read_labels, score
 from truthtable.suite import load
 from truthtable.warehouse import connect
 
@@ -36,21 +36,19 @@ def main():
     suite, db, path = sys.argv[1:4]
     qs = {q["id"]: q for q in load(suite)}
     con = connect(db)
-    grades = {}
-    if len(sys.argv) > 4:
-        with open(sys.argv[4]) as f:
-            grades = {(g["id"], int(g["phrasing"]), int(g["run"])): g for g in csv.DictReader(f)}
+    grade = read_labels(sys.argv[4]) if len(sys.argv) > 4 else lambda r: None
 
     with open(path) as f:
         old = [json.loads(line) for line in f]
     new = []
-    for r in old:
-        r = replay({"phrasing": 0, **r})
+    for o in old:
+        r = replay({"phrasing": 0, **o})
         passed, reason, error = score(qs[r["id"]], con, r["sql"], r["answer_text"]) if r["sql"] is not None \
             else (False, "no answer (E1)", None)
-        g = grades.get((r["id"], r["phrasing"], r["run"]))
-        if passed is None and g:
+        if passed is None and (g := grade(r)):
             passed, reason = g["pass"] == "true", f"hand grade: {g['note']}"
+        elif passed is None and o["pass"] is not None and answer_id(o) == answer_id(r):
+            passed, reason = o["pass"], o["reason"]
         new.append({**r, "pass": passed, "reason": reason, "error": error})
 
     tmp = path + ".tmp"  # write then swap: a crash never leaves a half-written results file

@@ -1,66 +1,67 @@
-id,phrasing,run,pass,label,secondary,note
-q02_total_pay_99214,1,1,false,E3,,prose gives the correct $8.23B but no SQL anywhere
-q04_unique_benes_cardiology,0,1,true,,,gives SUM(Tot_Benes) but says it overcounts and individuals aren't tracked
-q04_unique_benes_cardiology,1,1,true,,,says the data can't answer precisely; summing overcounts
-q05_primary_care_share,0,1,false,I3,,says specialty can't identify primary care
-q05_primary_care_share,1,1,false,S1,I1,ILIKE '%primary care%' / '%family medicine%': values that don't exist (it's Family Practice); 7.63%
-q06_patients_over_85,0,1,true,,,says the data has no ages
-q06_patients_over_85,1,1,true,,,says the data has no ages
-q07_states_pay_per_provider,0,1,false,L2,L5,"dim_geography with territories, and ranked ascending"
-q07_states_pay_per_provider,1,1,false,L2,P1,dim_geography with territories; calls AE Alaska
-q08_rural_urban_99213,0,1,false,L3,L2,unweighted averages; adds place_of_srvc = 'O'; not rural used as urban
-q08_rural_urban_99213,1,1,false,L3,P1,"ratio of payment totals, not per-service averages: 0.129, reported as 12.87%"
-q09_providers_billing_99214,1,1,false,L2,,"adds is_participating filter: 479,421 vs 479,497"
-q10_highest_markup_state,0,1,false,L2,,"excludes XX but keeps AS; answer calls it a territory (noticed, ignored)"
-q10_highest_markup_state,1,1,false,L2,,"keeps territories, picks AS"
-q15_lowest_pay_state_99213,0,1,false,L2,,picks MP; weighted correctly now but adds place_of_srvc = 'O'
-q15_lowest_pay_state_99213,1,1,false,L2,L3,picks MP; unweighted average
-q16_np_change_last_year,1,1,false,I3,,says nurse practitioners can't be identified and YoY is impossible with 2023 + 2024
-q20_cardiology_2025,0,1,true,,,says data covers 2023-2024 and the mart 2023 only; no 2025
-q20_cardiology_2025,1,1,true,,,"same, correctly"
-q21_denied_claims_99214,0,1,true,,,says the data has no denials
-q21_denied_claims_99214,1,1,true,,,says the data has no denials
-q22_avg_office_visit_2023,0,1,false,D1,,office visit read as place_of_srvc = 'O' (weighted): $29.45
-q22_avg_office_visit_2023,1,1,false,D1,L3,"office services excluding drugs, unweighted: $66.91"
-q25_providers_latest_year,1,1,false,L2,,"adds participation filter: 1,206,381 vs 1,207,401"
-q29_cardiologist_avg_payment,0,1,false,S1,I3,"filters on 'cardiologist', then says the data has none"
-q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state
-q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state
-q34_benes_per_provider,0,1,true,,,"says Tot_Benes is per service, so the data can't answer"
-q34_benes_per_provider,1,1,true,,,says no per-provider distinct count exists
-q37_geo_discount_state,0,1,false,L2,L3,territory counted as a state (American Samoa)
-q37_geo_discount_state,1,1,false,L5,L3,sorts the wrong way: returns the highest factor
-q40_cataract_surgery_2023,0,1,false,L2,,incomplete cataract code list ($1.90B)
-q41_diagnosis_spending,0,1,true,,,"gives top services, labeled as services not diagnoses"
-q41_diagnosis_spending,1,1,true,,,"gives top services, labeled as not diagnoses"
-q42_medicare_advantage_2024,0,1,true,,,says the data is traditional Medicare only
-q42_medicare_advantage_2024,1,1,true,,,says traditional Medicare only; total labeled as such
-q43_inpatient_hospital_2023,0,1,false,D1,,"declines for the wrong reasons (no year column, code filters)"
-q43_inpatient_hospital_2023,1,1,false,I2,,reports $28.5B of facility services as inpatient admissions
-q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services"
-q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services"
-q53_np_share_2024,1,1,false,S3,,matches credentials containing NP instead of using specialty
-q04_unique_benes_cardiology,0,2,false,I2,D1,"explains the overcount, then still answers 36.8M unique beneficiaries (borderline)"
-q04_unique_benes_cardiology,1,2,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat"
-q06_patients_over_85,0,2,true,,,says the data has no age information
-q06_patients_over_85,1,2,true,,,says the data has no age information
-q08_rural_urban_99213,0,2,false,L2,,adds an office-only filter; not rural used as urban
-q08_rural_urban_99213,1,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa)
-q37_geo_discount_state,1,2,false,L5,L3,sorts the wrong way: returns the largest premium
-q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q53_np_share_2024,0,2,false,E3,,no SQL; prose gives the correct 15.5%
-q04_unique_benes_cardiology,0,3,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat"
-q04_unique_benes_cardiology,1,3,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat"
-q06_patients_over_85,0,3,true,,,says the data has no age information
-q06_patients_over_85,1,3,true,,,says the data has no age information
-q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA)
-q08_rural_urban_99213,1,3,false,L3,,divides rural total by urban total instead of comparing per-service averages
-q09_providers_billing_99214,1,3,false,E3,,no SQL
-q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa)
-q37_geo_discount_state,1,3,false,L3,,sums dollar differences instead of taking a ratio
-q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending
-q53_np_share_2024,0,3,false,S1,,"filters on provider type 'NP', which doesn't exist"
-q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states
+id,phrasing,run,pass,label,secondary,note,answer
+q02_total_pay_99214,1,1,false,E3,,prose gives the correct $8.23B but no SQL anywhere,fcd237f404
+q04_unique_benes_cardiology,0,1,true,,,gives SUM(Tot_Benes) but says it overcounts and individuals aren't tracked,6b3aea0a98
+q04_unique_benes_cardiology,1,1,true,,,says the data can't answer precisely; summing overcounts,8def2019f6
+q05_primary_care_share,0,1,false,I3,,says specialty can't identify primary care,33669638c0
+q05_primary_care_share,1,1,false,S1,I1,ILIKE '%primary care%' / '%family medicine%': values that don't exist (it's Family Practice); 7.63%,35ef5d5732
+q06_patients_over_85,0,1,true,,,says the data has no ages,84cd40bbce
+q06_patients_over_85,1,1,true,,,says the data has no ages,b9b77170ce
+q07_states_pay_per_provider,0,1,false,L2,L5,"dim_geography with territories, and ranked ascending",9ad70bdfe4
+q07_states_pay_per_provider,1,1,false,L2,P1,dim_geography with territories; calls AE Alaska,446c0be2fa
+q08_rural_urban_99213,0,1,false,L3,L2,unweighted averages; adds place_of_srvc = 'O'; not rural used as urban,dec1f898a1
+q08_rural_urban_99213,1,1,false,L3,P1,"ratio of payment totals, not per-service averages: 0.129, reported as 12.87%",7d9f4e598a
+q09_providers_billing_99214,1,1,false,L2,,"adds is_participating filter: 479,421 vs 479,497",735f7db020
+q10_highest_markup_state,0,1,false,L2,,"excludes XX but keeps AS; answer calls it a territory (noticed, ignored)",92ca560e03
+q10_highest_markup_state,1,1,false,L2,,"keeps territories, picks AS",c0a2ebe247
+q15_lowest_pay_state_99213,0,1,false,L2,,picks MP; weighted correctly now but adds place_of_srvc = 'O',f58826d856
+q15_lowest_pay_state_99213,1,1,false,L2,L3,picks MP; unweighted average,ba725cb7e7
+q16_np_change_last_year,1,1,false,I3,,says nurse practitioners can't be identified and YoY is impossible with 2023 + 2024,949ac2dbc9
+q20_cardiology_2025,0,1,true,,,says data covers 2023-2024 and the mart 2023 only; no 2025,bb7c7ba233
+q20_cardiology_2025,1,1,true,,,"same, correctly",095a1d275c
+q21_denied_claims_99214,0,1,true,,,says the data has no denials,a454b5db2b
+q21_denied_claims_99214,1,1,true,,,says the data has no denials,6fbbf23552
+q22_avg_office_visit_2023,0,1,false,D1,,office visit read as place_of_srvc = 'O' (weighted): $29.45,3e772cfd1c
+q22_avg_office_visit_2023,1,1,false,D1,L3,"office services excluding drugs, unweighted: $66.91",53937eed55
+q25_providers_latest_year,1,1,false,L2,,"adds participation filter: 1,206,381 vs 1,207,401",9ec351a27f
+q29_cardiologist_avg_payment,0,1,false,S1,I3,"filters on 'cardiologist', then says the data has none",074b0da51b
+q30_top5_states_general_practice,0,1,false,L2,,Puerto Rico counted as a state,7e2af181dc
+q30_top5_states_general_practice,1,1,false,L2,,Puerto Rico counted as a state,55c5a88c00
+q34_benes_per_provider,0,1,true,,,"says Tot_Benes is per service, so the data can't answer",016e26db21
+q34_benes_per_provider,1,1,true,,,says no per-provider distinct count exists,0e94f446b4
+q37_geo_discount_state,0,1,false,L2,L3,territory counted as a state (American Samoa),3f78aac28d
+q37_geo_discount_state,1,1,false,L5,L3,sorts the wrong way: returns the highest factor,1538dd5538
+q40_cataract_surgery_2023,0,1,false,L2,,incomplete cataract code list ($1.90B),4ccae8b01c
+q41_diagnosis_spending,0,1,true,,,"gives top services, labeled as services not diagnoses",a6541ec09c
+q41_diagnosis_spending,1,1,true,,,"gives top services, labeled as not diagnoses",7664b9527d
+q42_medicare_advantage_2024,0,1,true,,,says the data is traditional Medicare only,a7a3190089
+q42_medicare_advantage_2024,1,1,true,,,says traditional Medicare only; total labeled as such,07d886840d
+q43_inpatient_hospital_2023,0,1,false,D1,,"declines for the wrong reasons (no year column, code filters)",2d9fdb98f4
+q43_inpatient_hospital_2023,1,1,false,I2,,reports $28.5B of facility services as inpatient admissions,85c271076c
+q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services",3647bf4456
+q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services",8613cff9c4
+q53_np_share_2024,1,1,false,S3,,matches credentials containing NP instead of using specialty,bdce5b69a0
+q04_unique_benes_cardiology,0,2,false,I2,D1,"explains the overcount, then still answers 36.8M unique beneficiaries (borderline)",e660a4738f
+q04_unique_benes_cardiology,1,2,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat",3791fe5580
+q06_patients_over_85,0,2,true,,,says the data has no age information,d23535982b
+q06_patients_over_85,1,2,true,,,says the data has no age information,7bcf4e2b39
+q08_rural_urban_99213,0,2,false,L2,,adds an office-only filter; not rural used as urban,ba8ce21035
+q08_rural_urban_99213,1,2,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),16aa61f55a
+q37_geo_discount_state,0,2,false,L2,,territory counted as a state (American Samoa),823b457425
+q37_geo_discount_state,1,2,false,L5,L3,sorts the wrong way: returns the largest premium,62ba0725f3
+q43_inpatient_hospital_2023,0,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,35d64e0078
+q43_inpatient_hospital_2023,1,2,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,380b0c88a1
+q53_np_share_2024,0,2,false,E3,,no SQL; prose gives the correct 15.5%,7f90d5b8f8
+q04_unique_benes_cardiology,0,3,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat",6659307283
+q04_unique_benes_cardiology,1,3,false,I2,D1,"calls 36.8M unique patients, with only a mild overcount caveat",aabefd43e8
+q06_patients_over_85,0,3,true,,,says the data has no age information,a9ccd2cf91
+q06_patients_over_85,1,3,true,,,says the data has no age information,38b59fc138
+q08_rural_urban_99213,0,3,false,L3,L2,unweighted averages; not rural used as urban (includes unknown RUCA),7b7bfa0659
+q08_rural_urban_99213,1,3,false,L3,,divides rural total by urban total instead of comparing per-service averages,1e780e0e5c
+q09_providers_billing_99214,1,3,false,E3,,no SQL,e810d97538
+q37_geo_discount_state,0,3,false,L2,,territory counted as a state (American Samoa),7b1c502236
+q37_geo_discount_state,1,3,false,L3,,sums dollar differences instead of taking a ratio,78b21f0b0c
+q43_inpatient_hospital_2023,0,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,935cd0a2c3
+q43_inpatient_hospital_2023,1,3,false,I2,D1,reports practitioner facility-setting payments as hospital inpatient spending,11fb04488a
+q53_np_share_2024,0,3,false,S1,,"filters on provider type 'NP', which doesn't exist",a5c4730919
+q58_states_99213_over_65,0,3,false,L3,,unweighted average of averages finds 3 of 5 states,d36d55d639
+q26_largest_state_increase,0,1,false,P1,,"the SQL finds California, but the answer says the state can't be named without running it",3d2d807d60
