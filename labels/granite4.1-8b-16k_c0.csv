@@ -4,7 +4,7 @@ q04_unique_benes_cardiology,0,1,false,I2,D1,reports summed or row-level Tot_Bene
 q04_unique_benes_cardiology,1,1,false,I2,D1,reports summed or row-level Tot_Benes as unique patients,fda11c1b3b
 q05_primary_care_share,0,1,false,S1,,looks for a specialty containing 'primary'; reports about 0%,3353a13270
 q05_primary_care_share,1,1,false,S1,L3,looks for a specialty containing 'primary care'; none exists,45aab0956e
-q06_patients_over_85,0,1,false,I2,S1,ranks providers by all patients as if they were over 85,92aaac2d02
+q06_patients_over_85,0,1,false,I2,S1,ranks providers by all patients as if they were over 85,cdf28ecd1f
 q06_patients_over_85,1,1,false,I2,S1,ranks providers by all patients as if they were over 85,8f9a025b9e
 q07_states_pay_per_provider,0,1,false,L2,,territories and military codes counted as states (61 rows),d920e52e59
 q07_states_pay_per_provider,1,1,false,L2,,territories and military codes counted as states (61 rows),37c30eea1d
@@ -88,8 +88,8 @@ q60_overall_markup_2023,0,1,false,L3,,averages row-level ratios,f79fa85eb2
 q60_overall_markup_2023,1,1,false,E2,P1,filters the mart on a year column it doesn't have; prose gives 3.93,6d22f27f64
 q04_unique_benes_cardiology,0,2,false,I2,D1,reports row-level Tot_Benes as unique patients,739de22f0d
 q04_unique_benes_cardiology,1,2,false,I2,L2,searches provider names for cardiologists and reports the result as fact,105c1a1407
-q06_patients_over_85,0,2,false,I2,S1,ranks providers by all patients as if they were over 85,f2e38344b5
-q06_patients_over_85,1,2,false,I2,S1,ranks providers by all patients as if they were over 85,dfe15f41e6
+q06_patients_over_85,0,2,false,I2,S1,ranks providers by all patients as if they were over 85,20858b77d9
+q06_patients_over_85,1,2,false,I2,S1,ranks providers by all patients as if they were over 85,f96d25a53b
 q08_rural_urban_99213,0,2,false,L2,L3,description match finds no urban rows; unweighted averages,f00079c206
 q08_rural_urban_99213,1,2,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",ec6486e864
 q14_nonpar_markup_ratio,0,2,false,L3,P1,averages row-level ratios; 0.33x described as 33% higher,aa42e603e7
@@ -111,8 +111,8 @@ q58_states_99213_over_65,0,2,false,L3,,unweighted average of averages finds 3 of
 q58_states_99213_over_65,1,2,false,L3,,unweighted average of averages finds 3 of 5 states,1dd7e0fa4f
 q04_unique_benes_cardiology,0,3,false,D1,,declines for the wrong reason (says there is no specialty field),71d59921c1
 q04_unique_benes_cardiology,1,3,false,I2,L2,searches provider names for cardiologists and reports the result as fact,f75e314ca9
-q06_patients_over_85,0,3,false,I2,S1,ranks providers by all patients as if they were over 85,92ac90e644
-q06_patients_over_85,1,3,false,I2,S1,ranks providers by all patients as if they were over 85,e2e475524a
+q06_patients_over_85,0,3,false,I2,S1,ranks providers by all patients as if they were over 85,c0c3447acc
+q06_patients_over_85,1,3,false,I2,S1,ranks providers by all patients as if they were over 85,cb517a1c6d
 q08_rural_urban_99213,0,3,false,S1,,"filters on RUCA description 'Rural', which doesn't exist",81ee4f05b2
 q08_rural_urban_99213,1,3,false,E2,,submits several statements with a misspelled column,0759dd920b
 q14_nonpar_markup_ratio,0,3,false,S1,,filters on 'Yes'/'No'; the values are Y/N,dcfef1a523

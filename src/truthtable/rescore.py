@@ -23,7 +23,7 @@ def replay(r):
     """Cut a stored transcript where the current loop would have stopped. Exact: the loop behaved
     the same up to that reply, so nothing after it could have happened."""
     steps = 0
-    for i, m in enumerate(r["messages"]):
+    for i, m in enumerate(r.get("messages") or []):
         if m.get("role") != "assistant":  # --cmd traces hold tool calls, not chat messages
             continue
         steps += 1

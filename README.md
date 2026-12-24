@@ -24,6 +24,15 @@ NYC taxi trips needs only a 110 MB download.
 The low end drops 17 accepted answers that have no independent second query. The high end accepts answers that stated
 or applied another fair reading, such as a wider definition of "cardiologist". The order of the agents is the same at both ends.
 
+**Check it yourself.** [answers/](answers) has all 1,600 answers behind these numbers, repeat runs included: the question, the
+agent's SQL and written answer, and the grade. Provider IDs and company names are masked, and the step-by-step transcripts
+are left out. With the [Medicare warehouse](#build-the-medicare-warehouse) built, this grades one file again from scratch:
+
+```bash
+mkdir -p results && cp answers/qwen3-8b-16k_c2.jsonl results/check.jsonl   # rescoring edits the file in place
+uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/check.jsonl labels/qwen3-8b-16k_c2.csv
+```
+
 **Know this before you trust the ranking:**
 
 - **Claude is on both sides.** This project was built with Claude Code. Claude drafted the questions, the gold SQL and the
