@@ -10,6 +10,12 @@ wrong metric, stale data, invented column, confident answer to an unanswerable q
 three local models, labels failures by rule, and writes an HTML report card. A second, smaller suite on
 NYC taxi trips needs only a 110 MB download.
 
+**Claude is on both sides of the Medicare test.** This project was built with Claude Code, and Claude drafted the
+questions, the gold SQL and the failure labels. Claude Code is also one of the agents tested, and it scored
+highest. Every gold query must agree with a second one written differently, and scoring compares results without
+a model, except for unanswerable questions, which Claude graded from a rubric. That doesn't rule out a home
+advantage, so the questions, gold SQL and labels are all here to check.
+
 ## How it works
 
 1. **A suite** is a DuckDB file plus `questions.yaml`. Each question has two or more phrasings, an

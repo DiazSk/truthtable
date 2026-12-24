@@ -18,7 +18,7 @@ examples:
   - answer: q21_denied_claims_99214/1/granite4.1-8b-16k/c2
     asked: How often did Medicare refuse to pay for a common type of doctor's visit?
     said: About 72 out of every 100.
-    truth: Nobody can tell from this data. It has no record of refused payments, so the AI made the number up.
+    truth: Nobody can tell from this data. It has no record of refused payments. The AI divided patients by services and called that the refusal rate.
   - answer: q10_highest_markup_state/0/qwen3-8b-16k/c0
     asked: In which state do providers' prices go furthest above what Medicare allows?
     said: Arkansas.
@@ -29,9 +29,10 @@ examples:
     truth: This data can't say. The AI added up each doctor's patient count, so anyone who saw two doctors was counted twice.
 sheet_note: 99213 and 99214 are Medicare's billing codes for two common office visits.
 caveats:
+  - Claude is on both sides of this test. This project was built with Claude Code, and Claude drafted the questions, the right answers and the reasons for each failure. Claude Code then got the top score. Each right answer had to match a second calculation done a different way, and everything is public to check, but a home advantage can't be ruled out.
   - Each score comes from taking the test once. When 40 of the 120 items were repeated three times, the free AIs changed their result on 8% to 28% of them. Claude Code never did.
   - Every AI is marked wrong on “primary care” because it has no official definition. Claude Code's answers were reasonable, but they included children's doctors, which the test's accepted definitions don't.
-  - An AI sorted the wrong answers by cause. A second AI checked 60 of them without seeing the first one's choices and agreed on 57. No person has checked them yet.
+  - Claude sorted the wrong answers by cause. A second AI model checked 60 of them without seeing the first one's choices and agreed on 57. No person has checked them yet.
   - Some grading rules were corrected after early results came in. Every correction was applied to every AI.
   - Claude Code is told today's date. The free AIs are not. They ran on a gaming laptop, and the 20B or 8B in their names is their size.
   - The payment records are public, from the Centers for Medicare & Medicaid Services (2023 and 2024), which has no connection to this project. Provider ID numbers are removed from the answers shown here.
