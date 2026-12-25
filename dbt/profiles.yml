@@ -1,0 +1,11 @@
+# Reads the raw layer from one DuckDB file (never written to) and builds the marts in another.
+medicare:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('MODELED_DB', '../medicare_modeled.duckdb') }}"
+      threads: 4
+      settings: {memory_limit: 10GB}
+      attach:
+        - {path: "{{ env_var('RAW_DB', '../medicare.duckdb') }}", alias: raw, read_only: true}

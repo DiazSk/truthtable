@@ -33,8 +33,9 @@ def _gold(con, sql):
     return run_sql(con, sql)[:2]
 
 
-def score(q, con, sql, answer):
-    """Result score, then the written answer for scalars. Returns (passed, reason, error)."""
+def score(q, con, sql, answer, gold_con=None):
+    """Result score, then the written answer for scalars. Returns (passed, reason, error).
+    gold_con: where the gold SQL runs, when the agent worked on a different model of the same data."""
     if q["type"] == "unanswerable":
         return None, "rubric", None
     if not sql:
@@ -43,7 +44,7 @@ def score(q, con, sql, answer):
         got = run_sql(con, sql, max_rows=100_000)[:2]  # far above any gold; a runaway result fails on row count, not memory
     except Exception as e:
         return False, "final SQL failed", f"{type(e).__name__}: {e}"
-    golds = [_gold(con, g) for g in q["gold"]]
+    golds = [_gold(gold_con or con, g) for g in q["gold"]]
     ok, why = check(q["type"], golds, got, k=q.get("k"), rank_col=q.get("rank_col"), unit=q.get("unit"))
     if q["type"] == "scalar" and answer:
         said = check_prose(golds, got, answer, q.get("unit"), " ".join(q["question"]))
@@ -95,16 +96,21 @@ def main():
     p.add_argument("--api-key-env", help="name of the env var holding the API key (keys never go on the command line)")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--only", nargs="*", help="question ids to run")
-    p.add_argument("--context", choices=["c0", "c1", "c2"], default="c0",
-                   help="c0 schema only; c1 + column dictionary; c2 + data-team notes (files in <suite dir>/context/)")
+    p.add_argument("--context", choices=["c0", "c1", "c2", "m0"], default="c0",
+                   help="c0 schema only; c1 + column dictionary; c2 + data-team notes (files in <suite dir>/context/); "
+                        "m0 schema only, on a remodeled warehouse (needs --gold-db)")
+    p.add_argument("--gold-db", help="run the gold SQL here instead of in db: for testing agents on another model of the same data")
     a = p.parse_args()
     if not (a.base_url or a.cmd):
         p.error("give --base-url (built-in loop) or --cmd (external agent)")
+    if (a.context == "m0") != bool(a.gold_db):
+        p.error("--context m0 and --gold-db go together: results from different warehouses must not share a label")
 
     qs = [q for q in load(a.suite) if not a.only or q["id"] in a.only]
     con = connect(a.db)
+    gold_con = connect(a.gold_db) if a.gold_db else con
     ctx_name = a.context
-    docs = {"c0": [], "c1": ["c1_dictionary.md"], "c2": ["c1_dictionary.md", "c2_glossary.md"]}[ctx_name]
+    docs = {"c0": [], "c1": ["c1_dictionary.md"], "c2": ["c1_dictionary.md", "c2_glossary.md"], "m0": []}[ctx_name]
     context = "\n\n".join([schema_ddl(con)] + [open(os.path.join(os.path.dirname(a.suite), "context", d)).read()
                                                  for d in docs])
     api_key = os.environ[a.api_key_env] if a.api_key_env else None
@@ -124,7 +130,7 @@ def main():
                 res = run_cmd(a.cmd, question, context, a.db) if a.cmd else \
                     run_agent(con, question, context, model=a.model, base_url=a.base_url, api_key=api_key)
                 seconds = round(time.monotonic() - t, 1)
-                passed, reason, error = score(q, con, res["sql"], res["answer_text"]) if res["sql"] is not None \
+                passed, reason, error = score(q, con, res["sql"], res["answer_text"], gold_con) if res["sql"] is not None \
                     else (False, "no answer (E1)", None)
                 f.write(json.dumps({"id": q["id"], "phrasing": ph, "question": question, "model": a.model, "context": ctx_name, "run": run,
                                     "pass": passed, "reason": reason, "error": error, "sql": res["sql"],

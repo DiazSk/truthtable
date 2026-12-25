@@ -6,7 +6,8 @@ import duckdb
 import pytest
 
 from truthtable.mcp_server import handle
-from truthtable.run import run_cmd
+from truthtable.run import run_cmd, score
+from truthtable.suite import verify
 from truthtable.warehouse import connect
 
 ECHO = "import json,sys; d=json.load(sys.stdin); print(json.dumps({'sql':'SELECT 1','answer_text':d['question'],'steps':2}))"
@@ -34,3 +35,16 @@ def test_mcp_server_lists_tools_runs_sql_and_records_submission(tmp_path):
     handle(con, trace, {"id": 3, "method": "tools/call", "params": {"name": "submit_answer", "arguments": {"sql": "SELECT a FROM t", "answer": "7"}}})
     assert [json.loads(l)["tool"] for l in open(trace)] == ["run_sql", "submit_answer"]
     assert handle(con, trace, {"method": "notifications/initialized"}) is None
+
+
+def test_an_agent_on_a_remodeled_warehouse_is_graded_against_the_original():
+    raw, model = duckdb.connect(), duckdb.connect()
+    raw.execute("CREATE TABLE sales AS SELECT 2 AS qty, 5.0 AS price")
+    model.execute("CREATE TABLE revenue AS SELECT 10.0 AS total")
+    q = {"id": "r", "type": "scalar", "question": ["Revenue?"] * 2, "gold": ["SELECT SUM(qty * price) FROM sales"]}
+    assert score(q, model, "SELECT total FROM revenue", "10", raw) == (True, "ok", None)
+    assert score(q, model, "SELECT total + 1 FROM revenue", "11", raw)[0] is False
+    ok = {"r": ["SELECT total FROM revenue"]}
+    assert verify([q | {"gold_alt": [None]}], raw, ok, model) == 0
+    assert verify([q | {"gold_alt": [None]}], raw, {"r": ["SELECT 9"]}, model) == 1
+    assert verify([q | {"gold_alt": [None]}], raw, {}, model) == 1  # a question the model can't answer counts as a failure

@@ -52,7 +52,7 @@ CODES = {
     "P1": ("Found the right number, then wrote another", "Right result, misreported in the written answer."),
     "U": ("Not sorted yet", "No rule fits."),
 }
-CONTEXTS = {"c0": "On its own", "c1": "With a column guide", "c2": "With notes"}
+CONTEXTS = {"c0": "On its own", "c1": "With a column guide", "c2": "With notes", "m0": "On a better model"}
 HERE = Path(__file__).parent
 
 

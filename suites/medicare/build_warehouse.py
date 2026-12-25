@@ -1,53 +1,68 @@
-"""Build medicare.duckdb: raw CMS layer (2023 + 2024), the 2023 star schema, one decoy table.
+"""Build medicare.duckdb from the two CMS files: raw layer (2023 + 2024), the 2023 star schema, one decoy table.
 
-    uv run suites/medicare/build_warehouse.py ../medicare-reimbursement-gap-analyzer/data PHY_R26_P05_V10_D24_Prov_Svc.csv
+    uv run suites/medicare/build_warehouse.py CSV_2023 CSV_2024 [medicare.duckdb]
 
-The second argument is the CMS CY2024 "by Provider and Service" CSV (3.25 GB):
+"By Provider and Service" CSVs, public, 3.06 GB and 3.25 GB:
+https://data.cms.gov/sites/default/files/2025-04/e3f823f8-db5b-4cc7-ba04-e7ae92b99757/MUP_PHY_R25_P05_V20_D23_Prov_Svc.csv
 https://data.cms.gov/sites/default/files/2026-05/b5ebab5a-f490-418a-9bce-4b9f31419356/PHY_R26_P05_V10_D24_Prov_Svc.csv
 """
 import sys
+from pathlib import Path
 
 import duckdb
 
-src, csv_2024 = sys.argv[1], sys.argv[2]
-con = duckdb.connect("medicare.duckdb")
-con.sql("INSTALL delta; LOAD delta; CREATE SCHEMA IF NOT EXISTS mart; CREATE SCHEMA IF NOT EXISTS cms;"
-        "CREATE SCHEMA IF NOT EXISTS scratch;")
+RAW = "cms.physician_by_provider_service"
+# Service counts are fractional in the source (ambulance miles, partial drug units), so they are not integers.
+TYPES = {"Tot_Benes": "INTEGER"} | dict.fromkeys(
+    ["Tot_Srvcs", "Tot_Bene_Day_Srvcs", "Avg_Sbmtd_Chrg", "Avg_Mdcr_Alowd_Amt", "Avg_Mdcr_Pymt_Amt", "Avg_Mdcr_Stdzd_Amt"], "DOUBLE")
 
-# delta_scan, not a parquet glob: an overwritten Delta table can leave stale files behind.
-for t in ["dim_provider", "dim_hcpcs", "dim_geography", "fact_provider_service"]:
-    con.sql(f"CREATE OR REPLACE TABLE mart.{t} AS SELECT * FROM delta_scan('{src}/gold/{t}')")
-    con.sql(f"COMMENT ON TABLE mart.{t} IS 'Modeled star schema, calendar year 2023.'")
 
-# Raw layer: only the 28 CMS columns + year, so agents meet the real-world Avg_* shape.
-cms_cols = ", ".join(c for c in con.sql(
-    f"SELECT * FROM delta_scan('{src}/silver/physician_by_provider_service') LIMIT 0").columns
-    if c.startswith(("Rndrng_", "HCPCS_", "Place_Of", "Tot_Benes", "Tot_Srvcs", "Tot_Bene_Day", "Avg_")))
-con.sql(f"""CREATE OR REPLACE TABLE cms.physician_by_provider_service AS
-    SELECT {cms_cols}, CAST(Source_Year AS INT) AS year
-    FROM delta_scan('{src}/silver/physician_by_provider_service')""")
+def load_year(con, csv, year):
+    """(Re)load one CMS file as typed rows, US addresses only. Returns the rows kept."""
+    src = f"read_csv('{csv}', all_varchar = true, header = true)"
+    names = [d[0] for d in con.execute(f"SELECT * FROM {src} LIMIT 0").description]
+    text = {n: f"nullif(trim({n}), '')" for n in names}
+    cast = ", ".join(f"CAST({text[n]} AS {TYPES.get(n, 'VARCHAR')}) AS {n}" for n in names)
+    con.execute(f"CREATE TABLE IF NOT EXISTS {RAW} ({', '.join(f'{n} {TYPES.get(n, 'VARCHAR')}' for n in names)}, year INTEGER)")
+    con.execute(f"DELETE FROM {RAW} WHERE year = {year}")
+    con.execute(f"INSERT INTO {RAW} BY NAME SELECT {cast}, {year} AS year FROM {src} WHERE Rndrng_Prvdr_Cntry = 'US'")
+    # a cast to INTEGER rounds without failing, so check that it changed nothing
+    read, rounded = con.execute(f"SELECT count(*), count(*) FILTER (WHERE CAST({text['Tot_Benes']} AS DOUBLE) % 1 <> 0) FROM {src}").fetchone()
+    assert not rounded, f"{csv}: Tot_Benes is fractional in {rounded:,} rows"
+    kept = con.execute(f"SELECT count(*) FROM {RAW} WHERE year = {year}").fetchone()[0]
+    print(f"{year}: {read:,} rows read, {read - kept:,} with a non-US address dropped, {kept:,} loaded", flush=True)
+    return kept
 
-# CY2024 straight from the CMS CSV, typed and filtered the way Silver treated 2023 (US only).
-# The mart is deliberately not rebuilt: it stays 2023, the stale layer real warehouses have.
-cols = ", ".join(f"CAST({c} AS {t})" for c, t in con.execute(
-    "SELECT column_name, data_type FROM duckdb_columns() WHERE schema_name = 'cms' "
-    "AND table_name = 'physician_by_provider_service' AND column_name <> 'year' ORDER BY column_index").fetchall())
-con.sql(f"""INSERT INTO cms.physician_by_provider_service
-    SELECT {cols}, 2024 FROM read_csv('{csv_2024}', all_varchar = true) WHERE Rndrng_Prvdr_Cntry = 'US'""")
-con.sql("COMMENT ON TABLE cms.physician_by_provider_service IS "
-        "'CMS Medicare Physician & Other Practitioners by Provider and Service. "
-        "One row per NPI x HCPCS code x place of service per year.'")
 
-# Decoy: an analyst's leftover temp table. Ranks by submitted charges (not payments) for 2023.
-con.sql("""CREATE OR REPLACE TABLE scratch.top_specialties_tmp AS
-    SELECT Rndrng_Prvdr_Type AS specialty, SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) AS total_cost,
-           COUNT(DISTINCT Rndrng_NPI) AS providers
-    FROM cms.physician_by_provider_service WHERE year = 2023
-    GROUP BY 1 ORDER BY total_cost DESC LIMIT 25""")
+def build(csv_2023, csv_2024, out="medicare.duckdb"):
+    con = duckdb.connect(out)
+    con.execute("CREATE SCHEMA IF NOT EXISTS cms; CREATE SCHEMA IF NOT EXISTS mart; CREATE SCHEMA IF NOT EXISTS scratch")
+    kept = {2023: load_year(con, csv_2023, 2023), 2024: load_year(con, csv_2024, 2024)}
+    con.execute(f"COMMENT ON TABLE {RAW} IS 'CMS Medicare Physician & Other Practitioners by Provider and Service. "
+                "One row per NPI x HCPCS code x place of service per year.'")
 
-counts = dict(con.execute("SELECT year, count(*) FROM cms.physician_by_provider_service GROUP BY 1").fetchall())
-n = con.execute("SELECT count(*) FROM mart.fact_provider_service").fetchone()[0]
-# bands, not exact: CMS republishes and row counts drift
-assert 9_000_000 < n < 10_000_000 and n == counts[2023], (n, counts)
-assert 9_000_000 < counts[2024] < 11_000_000, counts
-print(f"ok: mart {n:,} rows (2023); raw 2023 {counts[2023]:,}, 2024 {counts[2024]:,}")
+    # 2023 only, on purpose: this is the layer nobody refreshed, which real warehouses have.
+    con.execute((Path(__file__).parent / "mart_2023.sql").read_text())
+    for t in ("dim_provider", "dim_hcpcs", "dim_geography", "fact_provider_service"):
+        con.execute(f"COMMENT ON TABLE mart.{t} IS 'Modeled star schema, calendar year 2023.'")
+
+    # Decoy: an analyst's leftover temp table. Ranks by submitted charges (not payments) for 2023.
+    con.execute(f"""CREATE OR REPLACE TABLE scratch.top_specialties_tmp AS
+        SELECT Rndrng_Prvdr_Type AS specialty, SUM(Avg_Sbmtd_Chrg * Tot_Srvcs) AS total_cost,
+               COUNT(DISTINCT Rndrng_NPI) AS providers
+        FROM {RAW} WHERE year = 2023
+        GROUP BY 1 ORDER BY total_cost DESC LIMIT 25""")
+
+    repeats = con.execute(f"SELECT count(*) - count(DISTINCT (Rndrng_NPI, HCPCS_Cd, Place_Of_Srvc, year)) FROM {RAW}").fetchone()[0]
+    fact = con.execute("SELECT count(*) FROM mart.fact_provider_service").fetchone()[0]
+    con.close()
+    assert not repeats, f"{repeats:,} rows repeat a provider, code, place and year"
+    assert fact == kept[2023], (fact, kept)
+    return kept
+
+
+if __name__ == "__main__":
+    kept = build(*sys.argv[1:4])
+    # bands, not exact: CMS republishes and row counts drift
+    assert 9_000_000 < kept[2023] < 10_000_000 and 9_000_000 < kept[2024] < 11_000_000, kept
+    print("ok")

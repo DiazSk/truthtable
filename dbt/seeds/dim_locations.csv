@@ -1,0 +1,62 @@
+code,name,fips,is_state
+AK,Alaska,02,true
+AL,Alabama,01,true
+AR,Arkansas,05,true
+AZ,Arizona,04,true
+CA,California,06,true
+CO,Colorado,08,true
+CT,Connecticut,09,true
+DC,District of Columbia,11,true
+DE,Delaware,10,true
+FL,Florida,12,true
+GA,Georgia,13,true
+HI,Hawaii,15,true
+IA,Iowa,19,true
+ID,Idaho,16,true
+IL,Illinois,17,true
+IN,Indiana,18,true
+KS,Kansas,20,true
+KY,Kentucky,21,true
+LA,Louisiana,22,true
+MA,Massachusetts,25,true
+MD,Maryland,24,true
+ME,Maine,23,true
+MI,Michigan,26,true
+MN,Minnesota,27,true
+MO,Missouri,29,true
+MS,Mississippi,28,true
+MT,Montana,30,true
+NC,North Carolina,37,true
+ND,North Dakota,38,true
+NE,Nebraska,31,true
+NH,New Hampshire,33,true
+NJ,New Jersey,34,true
+NM,New Mexico,35,true
+NV,Nevada,32,true
+NY,New York,36,true
+OH,Ohio,39,true
+OK,Oklahoma,40,true
+OR,Oregon,41,true
+PA,Pennsylvania,42,true
+RI,Rhode Island,44,true
+SC,South Carolina,45,true
+SD,South Dakota,46,true
+TN,Tennessee,47,true
+TX,Texas,48,true
+UT,Utah,49,true
+VA,Virginia,51,true
+VT,Vermont,50,true
+WA,Washington,53,true
+WI,Wisconsin,55,true
+WV,West Virginia,54,true
+WY,Wyoming,56,true
+AS,American Samoa,60,false
+GU,Guam,66,false
+MP,Northern Mariana Islands,69,false
+PR,Puerto Rico,72,false
+VI,U.S. Virgin Islands,78,false
+FM,Federated States of Micronesia,,false
+AA,Armed Forces Americas,9A,false
+AE,Armed Forces Europe,9B,false
+AP,Armed Forces Pacific,9C,false
+XX,Unknown,9D,false

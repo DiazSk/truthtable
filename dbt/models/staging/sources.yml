@@ -1,0 +1,18 @@
+sources:
+  - name: cms
+    database: raw
+    schema: cms
+    description: The CMS files as published, typed, US addresses only. Built by suites/medicare/build_warehouse.py.
+    tables:
+      - name: physician_by_provider_service
+        description: One row per provider, procedure code, place of service and year.
+        columns:
+          - {name: Rndrng_NPI, data_tests: [not_null]}
+          - {name: HCPCS_Cd, data_tests: [not_null]}
+          - {name: Tot_Srvcs, data_tests: [not_null]}
+          - {name: Avg_Mdcr_Pymt_Amt, data_tests: [not_null]}
+          - {name: Place_Of_Srvc, data_tests: [not_null, accepted_values: {arguments: {values: [F, O]}}]}
+          - {name: Rndrng_Prvdr_Ent_Cd, data_tests: [not_null, accepted_values: {arguments: {values: [I, O]}}]}
+          - {name: Rndrng_Prvdr_Mdcr_Prtcptg_Ind, data_tests: [not_null, accepted_values: {arguments: {values: ["Y", "N"]}}]}
+          - {name: HCPCS_Drug_Ind, data_tests: [not_null, accepted_values: {arguments: {values: ["Y", "N"]}}]}
+          - {name: Rndrng_Prvdr_State_Abrvtn, data_tests: [not_null, relationships: {arguments: {to: ref('dim_locations'), field: code}}]}

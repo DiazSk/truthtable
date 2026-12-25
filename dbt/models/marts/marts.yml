@@ -1,0 +1,94 @@
+models:
+  - name: fct_services
+    description: >-
+      What Medicare paid for each provider, procedure code, place of service and year (2023 onward). Money columns are totals in dollars, so they can be summed.
+      state is one of the 50 states or DC; for territories, armed forces and unknown addresses it is NULL and other_location has the code.
+    data_tests:
+      - unique_grain: {arguments: {columns: [year, provider_npi, procedure_code, place_of_service]}}
+    columns:
+      - {name: year, data_type: integer, description: Calendar year, data_tests: [not_null]}
+      - {name: provider_npi, data_type: varchar, description: "National Provider Identifier. Providers repeat across rows, so count them distinct", data_tests: [not_null]}
+      - {name: procedure_code, data_type: varchar, description: HCPCS or CPT code. Described in dim_procedures, data_tests: [not_null]}
+      - name: place_of_service
+        data_type: varchar
+        description: Where the service was given, facility or office
+        data_tests: [not_null, accepted_values: {arguments: {values: [facility, office]}}]
+      - {name: state, data_type: varchar, description: "Two-letter code of one of the 50 states or DC, otherwise NULL"}
+      - {name: other_location, data_type: varchar, description: "Code of a territory, armed forces or unknown address, otherwise NULL"}
+      - name: area_type
+        data_type: varchar
+        description: "urban (RUCA 1 to 3), rural (RUCA 4 to 10) or unknown"
+        data_tests: [not_null, accepted_values: {arguments: {values: [urban, rural, unknown]}}]
+      - {name: specialty, data_type: varchar, description: The provider's specialty that year, data_tests: [not_null]}
+      - {name: is_organization, data_type: boolean, description: An organization rather than an individual, data_tests: [not_null]}
+      - {name: is_participating, data_type: boolean, description: The provider accepts Medicare's rates in full for this row, data_tests: [not_null]}
+      - {name: is_drug, data_type: boolean, description: The code is a drug that year, data_tests: [not_null]}
+      - {name: patients_in_row, data_type: integer, description: "Different patients within this row only. The same person is in many rows, so never sum it", data_tests: [not_null]}
+      - {name: services, data_type: double, description: "Services given. Can be fractional, such as ambulance miles", data_tests: [not_null]}
+      - {name: submitted_charges, data_type: "decimal(18,4)", description: What the provider asked for. A list price and not a cost, data_tests: [not_null]}
+      - {name: allowed_amount, data_type: "decimal(18,4)", description: Medicare's payment plus the patient's share, data_tests: [not_null]}
+      - {name: medicare_payment, data_type: "decimal(18,4)", description: What Medicare paid. This is the cost to Medicare, data_tests: [not_null]}
+      - {name: standardized_payment, data_type: "decimal(18,4)", description: Medicare's payment with geographic price differences removed, data_tests: [not_null]}
+
+  - name: dim_providers
+    description: >-
+      One row per provider per year (2023 onward), with that year's totals in dollars. Filter on one year to count providers.
+      state is one of the 50 states or DC, and NULL elsewhere.
+    data_tests:
+      - unique_grain: {arguments: {columns: [year, provider_npi]}}
+    columns:
+      - {name: year, data_type: integer, description: Calendar year, data_tests: [not_null]}
+      - {name: provider_npi, data_type: varchar, description: National Provider Identifier, data_tests: [not_null]}
+      - {name: state, data_type: varchar, description: "Two-letter code of one of the 50 states or DC, otherwise NULL"}
+      - {name: other_location, data_type: varchar, description: "Code of a territory, armed forces or unknown address, otherwise NULL"}
+      - {name: area_type, data_type: varchar, description: "urban, rural or unknown"}
+      - {name: specialty, data_type: varchar, description: The provider's specialty that year, data_tests: [not_null]}
+      - {name: is_organization, data_type: boolean, description: An organization rather than an individual}
+      - name: participates
+        data_type: varchar
+        description: "Accepts Medicare's rates in full: yes, no, or mixed (about 500 providers a year do both)"
+        data_tests: [accepted_values: {arguments: {values: ["yes", "no", mixed]}}]
+      - {name: procedure_codes, data_type: bigint, description: Different procedure codes billed that year}
+      - {name: services, data_type: double, description: Services given}
+      - {name: submitted_charges, data_type: "decimal(18,4)", description: What the provider asked for. Not a cost}
+      - {name: allowed_amount, data_type: "decimal(18,4)", description: Medicare's payment plus the patient's share}
+      - {name: medicare_payment, data_type: "decimal(18,4)", description: What Medicare paid}
+      - {name: standardized_payment, data_type: "decimal(18,4)", description: Medicare's payment with geographic price differences removed}
+
+  - name: dim_procedures
+    description: One row per procedure code per year, with its description.
+    data_tests:
+      - unique_grain: {arguments: {columns: [year, procedure_code]}}
+    columns:
+      - {name: year, data_type: integer, description: Calendar year}
+      - {name: procedure_code, data_type: varchar, description: HCPCS or CPT code}
+      - {name: description, data_type: varchar, description: What the code covers}
+      - {name: is_drug, data_type: boolean, description: The code is a drug that year}
+
+unit_tests:
+  - name: codes_become_words_and_averages_become_totals
+    model: stg_cms__services
+    given:
+      - input: source('cms', 'physician_by_provider_service')
+        rows:
+          - {year: 2023, Rndrng_NPI: a, Rndrng_Prvdr_RUCA: "3.1", Rndrng_Prvdr_State_Abrvtn: MA, Place_Of_Srvc: F, Tot_Srvcs: 2.5, Avg_Mdcr_Pymt_Amt: 10, HCPCS_Drug_Ind: "Y"}
+          - {year: 2023, Rndrng_NPI: b, Rndrng_Prvdr_RUCA: "10.2", Rndrng_Prvdr_State_Abrvtn: AS, Place_Of_Srvc: O, Tot_Srvcs: 3, Avg_Mdcr_Pymt_Amt: 1.005, HCPCS_Drug_Ind: "N"}
+          - {year: 2023, Rndrng_NPI: c, Rndrng_Prvdr_RUCA: "99", Rndrng_Prvdr_State_Abrvtn: DC, Place_Of_Srvc: O, Tot_Srvcs: 1, Avg_Mdcr_Pymt_Amt: 0, HCPCS_Drug_Ind: "N"}
+          - {year: 2023, Rndrng_NPI: d, Rndrng_Prvdr_RUCA: null, Rndrng_Prvdr_State_Abrvtn: XX, Place_Of_Srvc: O, Tot_Srvcs: 1, Avg_Mdcr_Pymt_Amt: 0, HCPCS_Drug_Ind: "N"}
+      - input: ref('dim_locations')
+        rows: [{code: MA, is_state: true}, {code: DC, is_state: true}, {code: AS, is_state: false}, {code: XX, is_state: false}]
+    expect:
+      rows:
+        - {provider_npi: a, area_type: urban, state: MA, other_location: null, place_of_service: facility, medicare_payment: 25, is_drug: true}
+        - {provider_npi: b, area_type: rural, state: null, other_location: AS, place_of_service: office, medicare_payment: 3.015, is_drug: false}
+        - {provider_npi: c, area_type: unknown, state: DC, other_location: null, place_of_service: office, medicare_payment: 0, is_drug: false}
+        - {provider_npi: d, area_type: unknown, state: null, other_location: XX, place_of_service: office, medicare_payment: 0, is_drug: false}
+
+exposures:
+  - name: truthtable_report
+    type: application
+    maturity: medium
+    url: https://diazsk.github.io/truthtable/
+    description: AI agents answer business questions from these tables, and truthtable grades them.
+    owner: {name: DiazSk}
+    depends_on: [ref('fct_services'), ref('dim_providers'), ref('dim_procedures'), ref('dim_locations')]

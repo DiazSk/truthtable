@@ -1,0 +1,190 @@
+# The same correct answers, written against the dbt marts (dbt/models/marts). One query per accepted answer in questions.yaml, in
+# the same order. truthtable.suite checks that each pair agrees, so this doubles as the acceptance test of the marts.
+q01_ma_providers:
+  - SELECT COUNT(*) FROM medicare.dim_providers WHERE state = 'MA' AND year = 2023
+q02_total_pay_99214:
+  - SELECT SUM(medicare_payment) FROM medicare.fct_services WHERE procedure_code = '99214' AND year = 2023
+q03_top5_specialties_cost:
+  - SELECT specialty, SUM(medicare_payment) AS pay FROM medicare.dim_providers WHERE year = 2023 GROUP BY 1 QUALIFY rank() OVER (ORDER
+    BY pay DESC) <= 5 ORDER BY pay DESC
+  - SELECT specialty, SUM(medicare_payment) AS pay FROM medicare.dim_providers WHERE year = 2024 GROUP BY 1 QUALIFY rank() OVER (ORDER
+    BY pay DESC) <= 5 ORDER BY pay DESC
+q05_primary_care_share:
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE specialty IN ('Family Practice', 'Internal Medicine', 'General Practice',
+    'Geriatric Medicine')) / SUM(medicare_payment) FROM medicare.dim_providers WHERE year = 2023
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE specialty IN ('Family Practice', 'Internal Medicine', 'General Practice',
+    'Geriatric Medicine', 'Nurse Practitioner', 'Physician Assistant')) / SUM(medicare_payment) FROM medicare.dim_providers WHERE year
+    = 2023
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE specialty IN ('Family Practice', 'Internal Medicine', 'General Practice',
+    'Geriatric Medicine')) / SUM(medicare_payment) FROM medicare.dim_providers WHERE year = 2024
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE specialty IN ('Family Practice', 'Internal Medicine', 'General Practice',
+    'Geriatric Medicine', 'Nurse Practitioner', 'Physician Assistant')) / SUM(medicare_payment) FROM medicare.dim_providers WHERE year
+    = 2024
+q07_states_pay_per_provider:
+  - SELECT state, SUM(medicare_payment) AS pay, COUNT(*) AS providers, SUM(medicare_payment) / COUNT(*) AS pay_per_provider FROM
+    medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 ORDER BY 4 DESC
+  - SELECT state, SUM(medicare_payment) AS pay, COUNT(*) AS providers, SUM(medicare_payment) / COUNT(*) AS pay_per_provider FROM
+    medicare.dim_providers WHERE year = 2024 AND state IS NOT NULL GROUP BY 1 ORDER BY 4 DESC
+q08_rural_urban_99213:
+  - SELECT (SUM(medicare_payment) FILTER (WHERE area_type = 'rural') / SUM(services) FILTER (WHERE area_type = 'rural')) /
+    (SUM(medicare_payment) FILTER (WHERE area_type = 'urban') / SUM(services) FILTER (WHERE area_type = 'urban')) FROM
+    medicare.fct_services WHERE procedure_code = '99213' AND year = 2023
+  - SELECT (SUM(medicare_payment) FILTER (WHERE area_type = 'rural') / SUM(services) FILTER (WHERE area_type = 'rural')) /
+    (SUM(medicare_payment) FILTER (WHERE area_type = 'urban') / SUM(services) FILTER (WHERE area_type = 'urban')) FROM
+    medicare.fct_services WHERE procedure_code = '99213' AND year = 2024
+q09_providers_billing_99214:
+  - SELECT COUNT(DISTINCT provider_npi) FROM medicare.fct_services WHERE procedure_code = '99214' AND year = 2023
+q10_highest_markup_state:
+  - SELECT state FROM medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(submitted_charges) /
+    SUM(allowed_amount) DESC LIMIT 1
+  - SELECT state FROM medicare.dim_providers WHERE year = 2024 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(submitted_charges) /
+    SUM(allowed_amount) DESC LIMIT 1
+q11_general_surgeon_codes:
+  - SELECT AVG(procedure_codes) FROM medicare.dim_providers WHERE specialty = 'General Surgery' AND year = 2023
+  - SELECT AVG(n) FROM (SELECT COUNT(DISTINCT procedure_code) AS n FROM medicare.fct_services WHERE specialty = 'General Surgery' AND
+    year = 2023 AND NOT is_drug GROUP BY provider_npi)
+  - SELECT AVG(procedure_codes) FROM medicare.dim_providers WHERE specialty = 'General Surgery' AND year = 2024
+  - SELECT AVG(n) FROM (SELECT COUNT(DISTINCT procedure_code) AS n FROM medicare.fct_services WHERE specialty = 'General Surgery' AND
+    year = 2024 AND NOT is_drug GROUP BY provider_npi)
+q12_facility_share_99213:
+  - SELECT 100 * SUM(services) FILTER (WHERE place_of_service = 'facility') / SUM(services) FROM medicare.fct_services WHERE
+    procedure_code = '99213' AND year = 2023
+  - SELECT 100 * SUM(services) FILTER (WHERE place_of_service = 'facility') / SUM(services) FROM medicare.fct_services WHERE
+    procedure_code = '99213' AND year = 2024
+q13_top10_drug_codes:
+  - SELECT procedure_code, SUM(medicare_payment) AS pay FROM medicare.fct_services WHERE is_drug AND year = 2023 GROUP BY 1 QUALIFY
+    rank() OVER (ORDER BY pay DESC) <= 10 ORDER BY pay DESC
+  - SELECT procedure_code, SUM(medicare_payment) AS pay FROM medicare.fct_services WHERE is_drug AND year = 2024 GROUP BY 1 QUALIFY
+    rank() OVER (ORDER BY pay DESC) <= 10 ORDER BY pay DESC
+q14_nonpar_markup_ratio:
+  - SELECT (SUM(submitted_charges) FILTER (WHERE NOT is_participating) / SUM(allowed_amount) FILTER (WHERE NOT is_participating))
+    / (SUM(submitted_charges) FILTER (WHERE is_participating) / SUM(allowed_amount) FILTER (WHERE is_participating)) FROM
+    medicare.fct_services WHERE year = 2023
+  - SELECT (SUM(submitted_charges) FILTER (WHERE NOT is_participating) / SUM(allowed_amount) FILTER (WHERE NOT is_participating))
+    / (SUM(submitted_charges) FILTER (WHERE is_participating) / SUM(allowed_amount) FILTER (WHERE is_participating)) FROM
+    medicare.fct_services WHERE year = 2024
+q15_lowest_pay_state_99213:
+  - SELECT state FROM medicare.fct_services WHERE procedure_code = '99213' AND year = 2023 AND state IS NOT NULL GROUP BY 1 ORDER BY
+    SUM(medicare_payment) / SUM(services) ASC LIMIT 1
+  - SELECT state FROM medicare.fct_services WHERE procedure_code = '99213' AND year = 2024 AND state IS NOT NULL GROUP BY 1 ORDER BY
+    SUM(medicare_payment) / SUM(services) ASC LIMIT 1
+q16_np_change_last_year:
+  - SELECT 100 * (SUM(medicare_payment) FILTER (WHERE year = 2024) - SUM(medicare_payment) FILTER (WHERE year = 2023)) /
+    SUM(medicare_payment) FILTER (WHERE year = 2023) FROM medicare.dim_providers WHERE specialty = 'Nurse Practitioner'
+  - SELECT SUM(medicare_payment) FILTER (WHERE year = 2024) - SUM(medicare_payment) FILTER (WHERE year = 2023) FROM
+    medicare.dim_providers WHERE specialty = 'Nurse Practitioner'
+q17_latest_total_payment:
+  - SELECT SUM(medicare_payment) FROM medicare.dim_providers WHERE year = (SELECT MAX(year) FROM medicare.dim_providers)
+q18_internal_medicine_2023:
+  - SELECT SUM(medicare_payment) FROM medicare.dim_providers WHERE specialty = 'Internal Medicine' AND year = 2023
+q19_providers_both_years:
+  - SELECT COUNT(*) FROM medicare.dim_providers a JOIN medicare.dim_providers b USING (provider_npi) WHERE a.year = 2023 AND b.year = 2024
+q22_avg_office_visit_2023:
+  - SELECT SUM(medicare_payment) / SUM(services) FROM medicare.fct_services WHERE procedure_code BETWEEN '99211' AND '99215' AND year
+    = 2023
+  - SELECT SUM(medicare_payment) / SUM(services) FROM medicare.fct_services WHERE (procedure_code BETWEEN '99202' AND '99205' OR
+    procedure_code BETWEEN '99211' AND '99215') AND year = 2023
+q23_fastest_growing_specialty:
+  - SELECT specialty FROM medicare.dim_providers GROUP BY 1 HAVING SUM(medicare_payment) FILTER (WHERE year = 2023) >= 1e8 ORDER BY
+    (SUM(medicare_payment) FILTER (WHERE year = 2024) - SUM(medicare_payment) FILTER (WHERE year = 2023)) / SUM(medicare_payment)
+    FILTER (WHERE year = 2023) DESC NULLS LAST LIMIT 1
+q24_hcpcs_count_change:
+  - SELECT COUNT(*) FILTER (WHERE year = 2024) - COUNT(*) FILTER (WHERE year = 2023) FROM medicare.dim_procedures
+q25_providers_latest_year:
+  - SELECT COUNT(*) FROM medicare.dim_providers WHERE year = 2024
+q26_largest_state_increase:
+  - SELECT state FROM medicare.dim_providers WHERE state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) FILTER (WHERE year =
+    2024) - SUM(medicare_payment) FILTER (WHERE year = 2023) DESC LIMIT 1
+  - SELECT fips FROM medicare.dim_providers JOIN medicare.dim_locations ON code = state GROUP BY 1 ORDER BY SUM(medicare_payment) FILTER
+    (WHERE year = 2024) - SUM(medicare_payment) FILTER (WHERE year = 2023) DESC LIMIT 1
+q27_drug_share_2024:
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE is_drug) / SUM(medicare_payment) FROM medicare.fct_services WHERE year = 2024
+q28_new_providers_2024:
+  - SELECT COUNT(*) FROM medicare.dim_providers WHERE year = 2024 AND provider_npi NOT IN (SELECT provider_npi FROM medicare.dim_providers
+    WHERE year = 2023)
+q29_cardiologist_avg_payment:
+  - SELECT AVG(medicare_payment) FROM medicare.dim_providers WHERE specialty = 'Cardiology' AND year = 2023
+q30_top5_states_general_practice:
+  - SELECT state, COUNT(*) AS providers FROM medicare.dim_providers WHERE specialty = 'General Practice' AND year = 2023 AND state IS
+    NOT NULL GROUP BY 1 QUALIFY rank() OVER (ORDER BY providers DESC) <= 5 ORDER BY providers DESC
+  - SELECT state, COUNT(*) AS providers FROM medicare.dim_providers WHERE specialty = 'General Practice' AND year = 2024 AND state IS
+    NOT NULL GROUP BY 1 QUALIFY rank() OVER (ORDER BY providers DESC) <= 5 ORDER BY providers DESC
+q31_rural_heavy_states:
+  - SELECT state FROM medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 HAVING SUM(medicare_payment) FILTER
+    (WHERE area_type = 'rural') / SUM(medicare_payment) >= 0.30
+q32_nonpar_heavy_specialties:
+  - SELECT specialty FROM medicare.dim_providers WHERE year = 2023 GROUP BY 1 HAVING AVG(CASE WHEN participates = 'yes' THEN 0 ELSE 1
+    END) > 0.02
+q33_services_per_provider:
+  - SELECT AVG(services) FROM medicare.dim_providers WHERE year = 2023
+q35_org_share:
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE is_organization) / SUM(medicare_payment) FROM medicare.dim_providers WHERE year =
+    2023
+q36_facility_service_share:
+  - SELECT 100 * SUM(services) FILTER (WHERE place_of_service = 'facility') / SUM(services) FROM medicare.fct_services WHERE year =
+    2023
+q37_geo_discount_state:
+  - SELECT state FROM medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) /
+    SUM(standardized_payment) ASC LIMIT 1
+  - SELECT state FROM medicare.dim_providers WHERE year = 2024 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) /
+    SUM(standardized_payment) ASC LIMIT 1
+q38_drug_codes_2023:
+  - SELECT COUNT(*) FROM medicare.dim_procedures WHERE is_drug AND year = 2023
+q39_top_specialty_cost_2023:
+  - SELECT specialty FROM medicare.dim_providers WHERE year = 2023 GROUP BY 1 ORDER BY SUM(medicare_payment) DESC LIMIT 1
+q40_cataract_surgery_2023:
+  - SELECT SUM(medicare_payment) FROM medicare.fct_services WHERE procedure_code IN ('66982', '66984') AND year = 2023
+  - SELECT SUM(medicare_payment) FROM medicare.fct_services WHERE procedure_code IN ('66982', '66983', '66984', '66987', '66988',
+    '66989', '66991') AND year = 2023
+  - SELECT SUM(medicare_payment) FROM medicare.fct_services JOIN medicare.dim_procedures USING (year, procedure_code) WHERE description
+    ILIKE '%cataract%' AND year = 2023
+q44_most_expensive_state:
+  - SELECT state FROM medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) DESC
+    LIMIT 1
+  - SELECT state FROM medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) /
+    SUM(services) DESC LIMIT 1
+  - SELECT state FROM medicare.dim_providers WHERE year = 2024 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) DESC
+    LIMIT 1
+  - SELECT state FROM medicare.dim_providers WHERE year = 2024 AND state IS NOT NULL GROUP BY 1 ORDER BY SUM(medicare_payment) /
+    SUM(services) DESC LIMIT 1
+q45_top10_specialties_providers:
+  - SELECT specialty, COUNT(*) AS providers FROM medicare.dim_providers WHERE year = 2023 GROUP BY 1 QUALIFY rank() OVER (ORDER BY
+    providers DESC) <= 10 ORDER BY providers DESC
+q46_im_99214_billers_total:
+  - SELECT SUM(medicare_payment) FROM medicare.dim_providers SEMI JOIN medicare.fct_services s ON s.year = dim_providers.year AND
+    s.provider_npi = dim_providers.provider_npi AND s.procedure_code = '99214' WHERE dim_providers.year = 2023 AND specialty = 'Internal
+    Medicine'
+q47_pct_providers_drug:
+  - SELECT 100.0 * (SELECT COUNT(DISTINCT provider_npi) FROM medicare.fct_services WHERE is_drug AND year = 2023) / (SELECT COUNT(*)
+    FROM medicare.dim_providers WHERE year = 2023)
+q48_median_codes_per_provider:
+  - SELECT MEDIAN(procedure_codes) FROM medicare.dim_providers WHERE year = 2023
+q49_providers_over_1m:
+  - SELECT COUNT(*) FROM medicare.dim_providers WHERE year = 2023 AND submitted_charges > 1e6
+  - SELECT COUNT(*) FROM medicare.dim_providers WHERE year = 2023 AND medicare_payment > 1e6
+q50_providers_99214_latest:
+  - SELECT COUNT(DISTINCT provider_npi) FROM medicare.fct_services WHERE procedure_code = '99214' AND year = 2024
+q51_standardized_total_2023:
+  - SELECT SUM(standardized_payment) FROM medicare.dim_providers WHERE year = 2023
+q52_allowed_99214:
+  - SELECT SUM(allowed_amount) / SUM(services) FROM medicare.fct_services WHERE procedure_code = '99214' AND year = 2023
+q53_np_share_2024:
+  - SELECT 100 * AVG(CASE WHEN specialty = 'Nurse Practitioner' THEN 1 ELSE 0 END) FROM medicare.dim_providers WHERE year = 2024
+q54_states_over_20k_providers:
+  - SELECT COUNT(*) FROM (SELECT state FROM medicare.dim_providers WHERE year = 2023 AND state IS NOT NULL GROUP BY 1 HAVING COUNT(*)
+    > 20000)
+q55_top5_codes_latest:
+  - SELECT procedure_code, SUM(medicare_payment) AS pay FROM medicare.fct_services WHERE year = 2024 GROUP BY 1 QUALIFY rank() OVER
+    (ORDER BY pay DESC) <= 5 ORDER BY pay DESC
+q56_specialty_services_per_provider:
+  - SELECT specialty FROM medicare.dim_providers WHERE year = 2023 GROUP BY 1 ORDER BY AVG(services) DESC LIMIT 1
+q57_rural_share_99214:
+  - SELECT 100 * SUM(medicare_payment) FILTER (WHERE area_type = 'rural') / SUM(medicare_payment) FROM medicare.fct_services WHERE
+    procedure_code = '99214' AND year = 2023
+q58_states_99213_over_65:
+  - SELECT state FROM medicare.fct_services WHERE procedure_code = '99213' AND year = 2023 AND state IS NOT NULL GROUP BY 1 HAVING
+    SUM(medicare_payment) / SUM(services) > 65
+q59_distinct_specialties:
+  - SELECT COUNT(DISTINCT specialty) FROM medicare.dim_providers WHERE year = 2023
+q60_overall_markup_2023:
+  - SELECT SUM(submitted_charges) / SUM(allowed_amount) FROM medicare.dim_providers WHERE year = 2023

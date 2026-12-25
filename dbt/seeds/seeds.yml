@@ -1,0 +1,9 @@
+seeds:
+  - name: dim_locations
+    description: Every location code CMS uses. is_state is true for the 50 states and DC, and false for territories, armed forces and unknown addresses.
+    config: {column_types: {code: varchar, name: varchar, fips: varchar, is_state: boolean}}
+    columns:
+      - {name: code, description: Two-letter code, data_tests: [not_null, unique]}
+      - {name: name, description: Full name, data_tests: [not_null]}
+      - {name: fips, description: The code CMS uses for the location}
+      - {name: is_state, description: One of the 50 states or DC, data_tests: [not_null]}

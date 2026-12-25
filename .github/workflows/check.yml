@@ -30,3 +30,10 @@ jobs:
           uv run python -m truthtable.run suites/nyc_taxi/questions.yaml taxi.duckdb results/ci.jsonl --model stand-in --cmd "python agent.py"
           uv run python -m truthtable.report suites/nyc_taxi/questions.yaml taxi.duckdb report.html results/ci.jsonl
           test -s report.html
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: dbt/check_pipeline.sh "$RUNNER_TEMP/pipeline"

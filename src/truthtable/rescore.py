@@ -1,6 +1,6 @@
 """Rescore a results file against the current suite and harness rules, without calling the model.
 
-    python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/x.jsonl [labels/x.csv]
+    python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/x.jsonl [labels/x.csv] [--gold-db DB]
 
 - Replays the loop's final-answer rule over each stored transcript, so runs recorded before a
   loop fix count the way the fixed loop would have ended them.
@@ -9,9 +9,9 @@
   hash of the graded answer (truthtable.run.answer_id): grades written for another answer are ignored.
   Without a grade in the CSV, an earlier hand grade of the same answer is kept.
 """
+import argparse
 import json
 import os
-import sys
 
 from truthtable.agents import final_answer, sql_in
 from truthtable.run import answer_id, read_labels, score
@@ -33,17 +33,25 @@ def replay(r):
 
 
 def main():
-    suite, db, path = sys.argv[1:4]
-    qs = {q["id"]: q for q in load(suite)}
-    con = connect(db)
-    grade = read_labels(sys.argv[4]) if len(sys.argv) > 4 else lambda r: None
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("suite")
+    p.add_argument("db", help="the warehouse the agent queried")
+    p.add_argument("results")
+    p.add_argument("labels", nargs="?")
+    p.add_argument("--gold-db", help="where the gold SQL runs, if not in db (runs with --context m0)")
+    a = p.parse_args()
+    path = a.results
+    qs = {q["id"]: q for q in load(a.suite)}
+    con = connect(a.db)
+    gold_con = connect(a.gold_db) if a.gold_db else con
+    grade = read_labels(a.labels) if a.labels else lambda r: None
 
     with open(path) as f:
         old = [json.loads(line) for line in f]
     new = []
     for o in old:
         r = replay({"phrasing": 0, **o})
-        passed, reason, error = score(qs[r["id"]], con, r["sql"], r["answer_text"]) if r["sql"] is not None \
+        passed, reason, error = score(qs[r["id"]], con, r["sql"], r["answer_text"], gold_con) if r["sql"] is not None \
             else (False, "no answer (E1)", None)
         if passed is None and (g := grade(r)):
             passed, reason = g["pass"] == "true", f"hand grade: {g['note']}"

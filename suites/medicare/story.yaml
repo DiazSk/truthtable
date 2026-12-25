@@ -30,7 +30,7 @@ examples:
 sheet_note: 99213 and 99214 are Medicare's billing codes for two common office visits.
 caveats:
   - Claude is on both sides of this test. This project was built with Claude Code. Claude drafted the questions, the right answers and the reasons for each failure, and graded the answers to the 8 questions the data can't answer. Claude Code then got the top score.
-  - Every question's main answer was worked out two ways that had to match. Another 17 accepted answers, mostly the same calculation for a different year, were not, and most of the credit from them went to Claude Code. Without them it scores 93% on its own and 88% with notes. The order of the four AIs stays the same.
+  - Every accepted answer was worked out two ways that had to match. For 17 of them, mostly the same calculation for a different year, the second way was only added after the test, and most of the credit from them went to Claude Code. Without them it scores 93% on its own and 88% with notes. The order of the four AIs stays the same.
   - The notes were written after seeing Qwen3's first wrong answers, and they address some of them directly.
   - Each score comes from taking the test once. When 40 of the 120 items were repeated three times, the free AIs changed their result on 8% to 28% of them. Claude Code never did, but none of the questions it had failed were among those 40.
   - Every AI is marked wrong on “primary care”. The test accepts two definitions of it. Claude Code and gpt-oss sometimes stated a reasonable one of their own, and that still counts as wrong here.

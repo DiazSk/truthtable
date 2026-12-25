@@ -1,0 +1,18 @@
+name: medicare
+version: "1.0.0"
+profile: medicare
+flags:
+  send_anonymous_usage_stats: false
+  warn_error_options: {error: all}
+vars:
+  reload_year: null       # set to a year CMS has republished, to replace it: --vars '{reload_year: 2024}'
+  min_rows_per_year: 9000000   # CI lowers this for its small sample
+models:
+  medicare:
+    +persist_docs: {relation: true, columns: true}
+    staging: {+materialized: ephemeral}   # inlined, so the built file holds nothing but the tables people should use
+    marts: {+materialized: table, +schema: medicare, +contract: {enforced: true}}
+seeds:
+  medicare:
+    +schema: medicare
+    +persist_docs: {relation: true, columns: true}

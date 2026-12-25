@@ -2,15 +2,31 @@
 
 **[See the live report: can you trust AI with your company's numbers?](https://diazsk.github.io/truthtable/)**
 
-Test AI data agents (LLMs that answer business questions by querying a warehouse) against
-questions with known answers, and sort every failure by root cause: wrong table, bad filter,
-wrong metric, stale data, invented column, confident answer to an unanswerable question.
+AI agents now answer business questions by writing SQL against a warehouse, and a wrong answer sounds just as sure as a
+right one. truthtable builds a 19.4-million-row Medicare warehouse, asks agents 60 questions with known answers, and
+works out why each wrong answer is wrong.
 
-**Status: early.** The harness runs end to end on a 19M-row Medicare warehouse with Claude Code and
-three local models, labels failures by rule, and writes an HTML report card. A second, smaller suite on
-NYC taxi trips needs only a 110 MB download.
+| | |
+|---|---|
+| **Pipeline** | 6.3 GB of CMS files to a tested model in about 45 seconds on a MacBook Air (M4, 16 GB). DuckDB and dbt, no server |
+| **Data quality** | 46 dbt tests, enforced contracts, and 7 kinds of bad data that must stop the build, rechecked on every push |
+| **Evaluation** | 4 agents, 1,600 graded answers, all [published](answers) |
+| **Finding** | 650 words of notes about the data took an 8B model on a gaming laptop from 60% to 77% |
 
-## Results on the Medicare suite
+```mermaid
+flowchart LR
+  A["CMS files<br/>2023 + 2024, 6.3 GB"] --> B["Raw layer<br/>19.4M rows"]
+  B --> C["2023 star schema<br/>never refreshed, on purpose"]
+  B --> D["dbt marts<br/>both years, tested"]
+  B --> E{{"60 questions<br/>every answer computed two ways"}}
+  C --> E
+  D --> E
+  B & C --> F["AI agents<br/>4 tools, read-only sandbox"]
+  F --> G["Score the results,<br/>label each failure"]
+  E --> G --> H["Report"]
+```
+
+## What the agents got right
 
 60 questions, two wordings each, one run per agent. "Notes" adds about 650 words of documentation to the table definitions.
 
@@ -21,63 +37,74 @@ NYC taxi trips needs only a 110 MB download.
 | Qwen3 8B | 60% | 77% | 60%, 75–77% |
 | Granite 4.1 8B | 29% | 45% | 29%, 44–47% |
 
-The low end drops 17 accepted answers that have no independent second query. The high end accepts answers that stated
+- **Notes fixed what the models didn't know.** Answers from the wrong year fell from 19 to 0 across the four agents.
+- **They didn't fix what the models didn't apply.** Wrong filters rose from 36 to 47. Many of those count territories as
+  states, which the notes warn about.
+- **Rewording a question changes the result.** For the three local models, 8 to 14 of the 60 questions passed in one wording and failed in the other.
+
+The low end of the range drops 17 accepted answers that got their second check only after the runs. The high end accepts answers that stated
 or applied another fair reading, such as a wider definition of "cardiologist". The order of the agents is the same at both ends.
 
-**Check it yourself.** [answers/](answers) has all 1,600 answers behind these numbers, repeat runs included: the question, the
-agent's SQL and written answer, and the grade. Provider IDs and company names are masked, and the step-by-step transcripts
-are left out. With the [Medicare warehouse](#build-the-medicare-warehouse) built, this grades one file again from scratch:
-
-```bash
-mkdir -p results && cp answers/qwen3-8b-16k_c2.jsonl results/check.jsonl   # rescoring edits the file in place
-uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/check.jsonl labels/qwen3-8b-16k_c2.csv
-```
-
-And this rebuilds the live report, the same file every time:
-
-```bash
-uv run python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb results/report.html answers/*.jsonl --labels labels --story suites/medicare/story.yaml
-```
-
-**Know this before you trust the ranking:**
+### Know this before you trust the ranking
 
 - **Claude is on both sides.** This project was built with Claude Code. Claude drafted the questions, the gold SQL and the
   failure labels, and graded the answers to the 8 unanswerable questions, its own included. Everything else is scored by
   comparing results, without a model.
-- **Not every accepted answer is double-checked.** Every question has at least one gold query that agrees with a second one,
-  on the star schema wherever it has the data. 17 further accepted answers have no second query. Most are the same SQL
-  for 2024, added after Claude Code answered undated questions for 2024, and Claude gets most of the credit from them.
+- **17 of the 77 accepted answers were double-checked late.** Every one now agrees with a second query on a separately built
+  model. Most of the 17 are the same SQL for 2024, added after Claude Code answered undated questions for 2024, and Claude
+  gets most of the credit from them.
 - **The notes were written after seeing Qwen3's first failures,** and they address some of them directly.
 - **Agreement checks arithmetic, not meaning.** Both queries read the same CMS file, which leaves out any service a provider
   gave to fewer than 11 patients. Answers describe that file, not all of Medicare.
 
-## How it works
+## The data pipeline
 
-1. **A suite** is a DuckDB file plus `questions.yaml`. Each question has two or more phrasings, an
-   answer type (`scalar`, `set`, `ordered`, `topk`, `unanswerable`), and gold SQL. Each question's
-   main gold query must agree with a second formulation (`gold_alt`); the check lists any accepted answer without one.
-2. **The agent** gets the same four tools whatever the model: `list_tables`, `describe_table`,
-   `run_sql` (read-only, sandboxed, 30 s timeout, 50 rows shown), and `submit_answer(sql, answer)`.
-   Any server that speaks the OpenAI chat-completions protocol works: Ollama, Gemini, most hosts.
-3. **Scoring** re-runs the submitted SQL and compares results, not SQL text: numbers to about 4
-   significant figures, columns matched by value (names and extra columns don't matter), top-k
-   accepting any tie-break, ambiguous questions accepting any listed interpretation.
-   For single numbers the written answer counts too: right SQL with a different number in the prose
-   fails, and a right number whose SQL returns only its parts (one row per year, say) passes, unless
-   it is just the SQL's own wrong value rounded.
-4. **Failures get labeled** with the codes below, primary label first, by comparing the agent's SQL with
-   the suite's own gold SQL. No model is involved.
-5. **The report card** is one HTML file that opens with plain-English results, then a graded answer sheet: a row per question, a column per
-   agent, and a bubble per answer that opens what the agent said, the correct answer, and both queries.
+[build_warehouse.py](suites/medicare/build_warehouse.py) loads the two CMS files, typed, into a raw layer. [dbt/](dbt) turns
+that into four tables people and agents can use. The older 2023 star schema stays, stale on purpose, because real
+warehouses have one and the study tests whether agents notice.
+
+| Table | One row per | Rows |
+|---|---|---|
+| `fct_services` | provider, procedure code, place of service, year | 19,441,503 |
+| `dim_providers` | provider, year | 2,382,614 |
+| `dim_procedures` | procedure code, year | 12,876 |
+| `dim_locations` | location code | 61 |
+
+**Decisions, and the data behind them**
+
+- **Dimensions have a row per year.** Between 2023 and 2024, 18,326 providers moved state, 6,821 changed specialty, and 20
+  codes changed whether they count as a drug. One row per provider would rewrite 2023 with 2024's facts.
+- **The wrong sum isn't available.** The source has per-service averages, and adding those up is off by 205 times for the
+  most common office visit. The marts hold only totals. The one count that can't be added is named `patients_in_row`.
+- **`state` holds states.** Territories, armed forces and unknown addresses are in `other_location`.
+- **Whole years load, and reload only when asked.** CMS publishes a year at a time and sometimes republishes one. The fact table
+  is incremental by year, and `--vars '{reload_year: 2024}'` replaces one. If a source year changes under it, a test fails.
+- **The marts have an acceptance test.** All 77 accepted answers are [written again against them](suites/medicare/modeled.yaml)
+  and must match the raw layer, so the model is known to answer every question in the suite.
+
+**What went wrong**
+
+- **A type cast changed the data, and two matching queries didn't notice.** Service counts can be fractional (592.1 units of
+  a drug), and the first version stored them as integers: cut off in 2023, rounded in 2024, on 18,005 rows. It lost
+  $52,552 of $93.7 billion. Both gold queries read the same column, so they agreed. The loader now keeps fractions, and a
+  test compares its totals with the CSV. After the fix, all 1,600 answers were graded again and no grade changed.
+- **`first()` in Spark kept an arbitrary value.** 522 providers are listed as both participating and not participating in
+  Medicare in 2023, and the old pipeline kept whichever row arrived first. The dbt model says `mixed`.
+- **It didn't need Spark.** The star schema came from a [PySpark and Delta Lake pipeline](https://github.com/DiazSk/medicare-reimbursement-gap-analyzer).
+  Rewritten as [one SQL file](suites/medicare/mart_2023.sql), it has the same 9,660,252 fact rows. Rounding moves
+  4,033 of them by a cent or less, and 202 providers' participation differs, for the reason above. A run needs no Java, and no second repository.
+- **A table called `providers` broke its own queries.** `COUNT(*) AS providers` then refers to the table. The acceptance test caught it.
+
+The [dbt documentation](https://diazsk.github.io/truthtable/dbt/) has the lineage graph and every column's description.
 
 ## Quickstart
 
-Needs [uv](https://docs.astral.sh/uv/) and Python 3.12.
+Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if you don't have it.
 
 ```bash
 git clone https://github.com/DiazSk/truthtable.git && cd truthtable
-uv sync
-uv run pytest -q                      # no data or model needed; also runs on every push
+uv run pytest -q                      # no data or model needed
+dbt/check_pipeline.sh /tmp/pipeline   # the whole pipeline on made-up data, then seven ways to break it
 ```
 
 ### First report card: NYC taxi
@@ -94,108 +121,44 @@ uv run python -m truthtable.report suites/nyc_taxi/questions.yaml taxi.duckdb re
 ```
 
 Unanswerable questions show as ungraded until you grade them: write a CSV with
-`id,phrasing,run,pass,label,secondary,note` and pass it to `truthtable.rescore` (below).
-
-### Use your own data
-
-A suite is two things: a DuckDB file, and a `questions.yaml` like
-[suites/nyc_taxi/questions.yaml](suites/nyc_taxi/questions.yaml). DuckDB can read Parquet, CSV, Postgres,
-MySQL and SQLite into that file. Write each correct answer as SQL twice, by two different routes: on the
-taxi suite that check caught a wrong answer of ours, caused by a few trips dated 2009.
+`id,phrasing,run,pass,label,secondary,note` and pass it to `truthtable.rescore` ([docs](docs/running-agents.md)).
 
 ### Build the Medicare warehouse
 
-The 2023 star schema comes from
-[medicare-reimbursement-gap-analyzer](https://github.com/DiazSk/medicare-reimbursement-gap-analyzer):
-clone it next to this repo and run its local pipeline first (about 4 minutes; its README lists what it needs, including Java
-and about 30 GB of disk). The 2024 raw rows come straight from CMS.
+Needs about 10 GB of disk.
 
 ```bash
+curl -LO https://data.cms.gov/sites/default/files/2025-04/e3f823f8-db5b-4cc7-ba04-e7ae92b99757/MUP_PHY_R25_P05_V20_D23_Prov_Svc.csv   # 3.06 GB
 curl -LO https://data.cms.gov/sites/default/files/2026-05/b5ebab5a-f490-418a-9bce-4b9f31419356/PHY_R26_P05_V10_D24_Prov_Svc.csv   # 3.25 GB
-uv run suites/medicare/build_warehouse.py ../medicare-reimbursement-gap-analyzer/data PHY_R26_P05_V10_D24_Prov_Svc.csv
-uv run python -m truthtable.suite suites/medicare/questions.yaml medicare.duckdb   # every gold pair must agree
+uv run suites/medicare/build_warehouse.py MUP_PHY_R25_P05_V20_D23_Prov_Svc.csv PHY_R26_P05_V10_D24_Prov_Svc.csv
+(cd dbt && uv run --group dbt dbt build)
+uv run python -m truthtable.suite suites/medicare/questions.yaml medicare.duckdb                      # two queries per answer must agree
+uv run python -m truthtable.suite suites/medicare/questions.yaml medicare.duckdb suites/medicare/modeled.yaml medicare_modeled.duckdb   # and so must the marts
 ```
 
-The warehouse has a raw layer (`cms.*`, 2023 and 2024), a modeled star schema (`mart.*`, 2023
-only, so it goes stale), and one leftover analyst table (`scratch.*`) that ranks by the wrong metric.
+### Check the results yourself
 
-### Run an agent
-
-With [Ollama](https://ollama.com). Its default 4k context silently drops the start of a
-multi-step run, so make the 16k variant once:
+[answers/](answers) has all 1,600 answers behind these numbers, repeat runs included: the question, the
+agent's SQL and written answer, and the grade. Provider IDs and company names are masked, and the step-by-step transcripts
+are left out. With the warehouse built, this grades one file again from scratch:
 
 ```bash
-ollama pull qwen3:8b && ollama create qwen3-8b-16k -f models/qwen3-8b-16k.Modelfile
-uv run python -m truthtable.run suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl \
-  --model qwen3-8b-16k --base-url http://localhost:11434/v1
+mkdir -p results && cp answers/qwen3-8b-16k_c2.jsonl results/check.jsonl   # rescoring edits the file in place
+uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/check.jsonl labels/qwen3-8b-16k_c2.csv
 ```
 
-Results append to the JSONL with the full transcript, and a rerun skips finished items. For a
-hosted API, pass its base URL and `--api-key-env NAME_OF_ENV_VAR`. The model can run on another
-machine: point `--base-url` at it. For another local model, change the `FROM` line in the Modelfile.
-
-Add `--context c2` for the "with notes" runs (and write to a different file, such as `results/qwen3-8b-16k_c2.jsonl`).
-It adds the files in [suites/medicare/context/](suites/medicare/context) to what the agent reads first.
-
-### Run Claude Code as the agent
-
-`--cmd` runs any agent that reads `{question, context, db_path}` as JSON on stdin and prints
-`{sql, answer_text}` on stdout. The bundled Claude Code wrapper uses your own Claude plan:
+And this rebuilds the live report, the same file every time:
 
 ```bash
-uv run python -m truthtable.run suites/medicare/questions.yaml medicare.duckdb results/claude-code-sonnet_c0.jsonl \
-  --model claude-code-sonnet --cmd "python -m truthtable.claude_code --model sonnet"
+uv run python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb results/report.html answers/*.jsonl --labels labels --story suites/medicare/story.yaml
 ```
 
-It gets the same system prompt and the same four tools (served over MCP by `truthtable.mcp_server`),
-with no built-in tools, other MCP servers, settings, hooks, plugins or CLAUDE.md. Claude Code still
-adds its own environment block, including today's date, which the local models don't get.
+## More
 
-Rescore later against the current gold and hand grades, without calling the model. The published labels carry a hash of
-the answer they describe, so they apply only to our runs. Grade your own unanswerable questions in your own file:
-
-```bash
-uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl labels/qwen3-8b-16k_c0.csv
-```
-
-Label the failures and build the report card. Add `--labels DIR` to use hand labels, and
-`--story suites/medicare/story.yaml` for the title, featured answers, caveats and redaction of provider IDs:
-
-```bash
-uv run python -m truthtable.classify suites/medicare/questions.yaml medicare.duckdb results/qwen3-8b-16k_c0.jsonl
-uv run python -m truthtable.report suites/medicare/questions.yaml medicare.duckdb report.html results/*.jsonl
-```
-
-To have a person check the labels, build a page with a random 30 of them, mark each one in the browser, then score the download:
-
-```bash
-uv run python -m truthtable.audit build suites/medicare/questions.yaml medicare.duckdb audit.html results/*.jsonl
-uv run python -m truthtable.audit score human_audit.csv
-```
-
-## Failure codes
-
-| Code | Failure | Code | Failure |
-|---|---|---|---|
-| E1 | No answer within the step limit | L4 | Wrong grain / grouping |
-| E2 | Submitted SQL doesn't run | L5 | Wrong order, limit or tie handling |
-| S1 | Invented table, column or category value | D1 | Domain rule broken (e.g. summing non-additive patient counts) |
-| S2 | Wrong table | D2 | Stale or wrong period |
-| S3 | Wrong column (e.g. charges for cost) | I1 | Ambiguity resolved silently, outside the accepted readings |
-| L1 | Bad join, including fan-out | I2 | Confident answer to an unanswerable question |
-| L2 | Wrong filter | I3 | Declined a question the data can answer |
-| L3 | Wrong metric definition (e.g. averaging averages) | P1 | Right result, misreported in the prose |
-| E3 | Answer in prose with no SQL to verify | | |
-
-Labels live in `labels/*.csv` (`id, phrasing, run, pass, label, secondary, note, answer`). They were assigned
-by Claude; a second model, labeling a random 60 of the first-run failures blind from the same codebook, agreed
-on 57 (Cohen's kappa 0.94). Runs 2 and 3 cover 40 items (20 questions picked at random within each difficulty, both wordings) and have one annotator. Both annotators are AI models and no human has audited the labels yet.
-
-**How good is the classifier?** Its rules were written on the failures of 30 Medicare questions, then frozen and
-run once on the other 30: it gave the same primary label as the labels file on 186 of 225 (82.7%, kappa 0.79),
-against 92% on the half it was written on. Fixes made after that test bring it to about 85%, which no longer counts as held out.
-The same AI model wrote the labels and the rules and had seen every failure while labeling, so treat the
-82.7% as optimistic. It is weakest on ambiguous terms ("office visit", "primary care").
+- [Running agents](docs/running-agents.md): local models, hosted APIs, Claude Code, your own agent, your own data
+- [Scoring](docs/scoring.md): how answers are compared, the failure codes, and how good the automatic labels are
+  (82.7% agreement on questions the rules had never seen)
+- Next: whether agents do better on the dbt marts than they did with notes. The harness supports it, and it hasn't been run.
 
 ## Data
 
