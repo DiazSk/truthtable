@@ -265,7 +265,7 @@ def build(qs, records, from_csv, answers, story=None):
     caveats = "".join(f"<li>{escape(c)}</li>" for c in story.get("caveats", []))
     return Template((HERE / "report.html").read_text()).substitute(
         title=title, plain=escape(finding or intro), intro=escape(intro), answer=f"<p class=answer>{escape(story['answer'])}</p>" if story.get("answer") else "", finding=escape(finding), scores=scores(groups, models, contexts, names, story.get("about", {})),
-        notes="<p class=small>“With notes” means the AI first read a short page explaining the data, like you'd give a new hire.</p>" if "c2" in contexts else "",
+        notes=("<p class=small>“With notes” means the AI first read a short page explaining the data, like you'd give a new hire.</p>" if "c2" in contexts else "") + (f"<p class=small>{escape(story['followup'])}</p>" if story.get("followup") else ""),
         font=base64.b64encode((HERE / "archivo.woff2").read_bytes()).decode(), exact=exact(groups, names), sheet_note=escape(story.get("sheet_note", "")),
         examples=f"<section class=examples><h2>Wrong answers that sound right</h2><ul>{examples}</ul></section>" if examples else "", ways=wordings,
         ungraded='<span><i class="b u"></i>Not graded yet</span>' if any(r["pass"] is None for r in first) else "",

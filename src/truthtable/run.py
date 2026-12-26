@@ -44,6 +44,8 @@ def score(q, con, sql, answer, gold_con=None):
         got = run_sql(con, sql, max_rows=100_000)[:2]  # far above any gold; a runaway result fails on row count, not memory
     except Exception as e:
         return False, "final SQL failed", f"{type(e).__name__}: {e}"
+    if spelled := {k.casefold(): v for k, v in q.get("spelled", {}).items()}:
+        got = got[0], [tuple(spelled.get(v.strip().casefold(), v) if isinstance(v, str) else v for v in row) for row in got[1]]
     golds = [_gold(gold_con or con, g) for g in q["gold"]]
     ok, why = check(q["type"], golds, got, k=q.get("k"), rank_col=q.get("rank_col"), unit=q.get("unit"))
     if q["type"] == "scalar" and answer:

@@ -14,6 +14,9 @@ about:
   qwen3-8b-16k: Free, from Alibaba
   granite4.1-8b-16k: Free, from IBM
 redact: '\b1\d{9}\b(?!\.\d)'   # provider IDs (NPIs), not 10-digit dollar amounts
+followup: >-
+  Later, the three free AIs took the test again with tidier tables in place of the notes. They scored 81% (gpt-oss 20B), 69% (Qwen3 8B)
+  and 42% (Granite 4.1 8B), too close to the scores with notes to say which works better.
 examples:
   - answer: q21_denied_claims_99214/1/granite4.1-8b-16k/c2
     asked: How often did Medicare refuse to pay for a common type of doctor's visit?

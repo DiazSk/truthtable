@@ -63,8 +63,8 @@ uv run python -m truthtable.audit score human_audit.csv
 
 ## Test agents on a different model of the same data
 
-The question is whether a better data model helps an agent more than written notes do. Give the agent the dbt marts,
-and grade it against the original warehouse:
+Give the agent the dbt marts, and grade it against the original warehouse
+([results](../README.md#do-better-tables-beat-better-notes)):
 
 ```bash
 uv run python -m truthtable.run suites/medicare/questions.yaml medicare_modeled.duckdb results/qwen3-8b-16k_m0.jsonl \

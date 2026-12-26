@@ -10,7 +10,7 @@ works out why each wrong answer is wrong.
 |---|---|
 | **Pipeline** | 6.3 GB of CMS files to a tested model in about 45 seconds on a MacBook Air (M4, 16 GB). DuckDB and dbt, no server |
 | **Data quality** | 46 dbt tests, enforced contracts, and 7 kinds of bad data that must stop the build, rechecked on every push |
-| **Evaluation** | 4 agents, 1,600 graded answers, all [published](answers) |
+| **Evaluation** | 4 agents, 1,960 graded answers, all [published](answers) |
 | **Finding** | 650 words of notes about the data took an 8B model on a gaming laptop from 60% to 77% |
 
 ```mermaid
@@ -45,6 +45,26 @@ flowchart LR
 The low end of the range drops 17 accepted answers that got their second check only after the runs. The high end accepts answers that stated
 or applied another fair reading, such as a wider definition of "cardiologist". The order of the agents is the same at both ends.
 
+### Do better tables beat better notes?
+
+The three local models took the test again on the [dbt marts](#the-data-pipeline), without the notes. One run each.
+
+| Agent | Original tables | Original tables, with notes | dbt marts, no notes | dbt marts, if both-year totals count |
+|---|---|---|---|---|
+| gpt-oss 20B | 74% | 80% | 81% | 86% |
+| Qwen3 8B | 60% | 77% | 69% | 74% |
+| Granite 4.1 8B | 29% | 45% | 42% | 44% |
+
+**The marts did about as well as the notes, and this test can't tell the two apart:** 230 of 360 right against 242. Against the original tables, only Granite's gain is
+clearly more than chance under the main grading. In the last column, 13 questions that name no year also accept a total over 2023 and 2024.
+Read that way, all three models gain, and the notes column rises by 2 points at most.
+
+- **What the marts fixed:** answers from the wrong year fell from 19 to 4, and wrong formulas such as summed averages from 35 to 19.
+- **What they broke:** the per-year tables were joined without the year in 6 wrong answers, and 4 of those came out about double. In 14 more,
+  the model filtered on `'Rural'`, `'Facility'` or `'No'` when the value is lower case, found nothing, and usually reported zero.
+- **Read this with care:** the marts were designed after seeing these models fail, so this shows that fixing known problems helps, not that any
+  tidy model would. Claude Code wasn't run on them.
+
 ### Know this before you trust the ranking
 
 - **Claude is on both sides.** This project was built with Claude Code. Claude drafted the questions, the gold SQL and the
@@ -73,7 +93,8 @@ warehouses have one and the study tests whether agents notice.
 **Decisions, and the data behind them**
 
 - **Dimensions have a row per year.** Between 2023 and 2024, 18,326 providers moved state, 6,821 changed specialty, and 20
-  codes changed whether they count as a drug. One row per provider would rewrite 2023 with 2024's facts.
+  codes changed whether they count as a drug. One row per provider would rewrite 2023 with 2024's facts. The cost: a join that
+  forgets the year doubles the money, and [agents did forget it](#do-better-tables-beat-better-notes).
 - **The wrong sum isn't available.** The source has per-service averages, and adding those up is off by 205 times for the
   most common office visit. The marts hold only totals. The one count that can't be added is named `patients_in_row`.
 - **`state` holds states.** Territories, armed forces and unknown addresses are in `other_location`.
@@ -147,6 +168,8 @@ mkdir -p results && cp answers/qwen3-8b-16k_c2.jsonl results/check.jsonl   # res
 uv run python -m truthtable.rescore suites/medicare/questions.yaml medicare.duckdb results/check.jsonl labels/qwen3-8b-16k_c2.csv
 ```
 
+The runs on the dbt marts are in [answers/modeled/](answers/modeled). To grade those, use `medicare_modeled.duckdb` and add `--gold-db medicare.duckdb`.
+
 And this rebuilds the live report, the same file every time:
 
 ```bash
@@ -158,7 +181,7 @@ uv run python -m truthtable.report suites/medicare/questions.yaml medicare.duckd
 - [Running agents](docs/running-agents.md): local models, hosted APIs, Claude Code, your own agent, your own data
 - [Scoring](docs/scoring.md): how answers are compared, the failure codes, and how good the automatic labels are
   (82.7% agreement on questions the rules had never seen)
-- Next: whether agents do better on the dbt marts than they did with notes. The harness supports it, and it hasn't been run.
+- Next: the marts and the notes together, and a view with one row per provider for agents that forget the year.
 
 ## Data
 

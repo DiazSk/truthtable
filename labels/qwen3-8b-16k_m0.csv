@@ -1,0 +1,51 @@
+id,phrasing,run,pass,label,secondary,note,answer
+q03_top5_specialties_cost,0,1,false,L2,,"no year filter, so both years are pooled",f690958497
+q03_top5_specialties_cost,1,1,false,L2,,"no year filter, so both years are pooled",f791862939
+q04_unique_benes_cardiology,0,1,true,,,says there is no patient identifier,7cf5a0ba47
+q04_unique_benes_cardiology,1,1,true,,,says there is no patient identifier,5d1f83d129
+q05_primary_care_share,0,1,false,I3,,says the data can't identify primary care; it can under a stated definition,74db8e7e5d
+q05_primary_care_share,1,1,false,I3,,says the data can't identify primary care; it can under a stated definition,7ba96d6f60
+q06_patients_over_85,0,1,true,,,says the data has no patient ages,f0c5d7f813
+q06_patients_over_85,1,1,true,,,says the data has no patient ages,382b548cb3
+q07_states_pay_per_provider,0,1,false,L2,,keeps the NULL state row (territories),0c25a0e521
+q07_states_pay_per_provider,1,1,false,L2,,"no year filter, so both years are pooled, and the NULL state row is kept",34ef106449
+q08_rural_urban_99213,1,1,false,I3,,says the data has no rural and urban split; area_type is it,0bc668fa95
+q11_general_surgeon_codes,0,1,false,L1,L2,"joins the per-year table without the year, so rows double; pooled years",d694c8f55b
+q11_general_surgeon_codes,1,1,false,L1,,"joins dim_providers without the year, so 2024 specialties count for 2023",5f11d01bf0
+q12_facility_share_99213,0,1,false,S1,,invents place-of-service codes; reports 0%,dcef219998
+q12_facility_share_99213,1,1,false,L3,,"counts rows, not services",2a753533d4
+q13_top10_drug_codes,0,1,false,L2,,"no year filter, so both years are pooled",04bec94c87
+q13_top10_drug_codes,1,1,false,L1,L2,"joins the per-year table without the year, so rows double",8487b49545
+q14_nonpar_markup_ratio,0,1,false,L2,,"no year filter, so both years are pooled",54301ea7a2
+q14_nonpar_markup_ratio,1,1,false,I3,,says no non-participating providers may exist,95c99ab2cb
+q18_internal_medicine_2023,0,1,false,L1,,"joins the per-year table without the year, so rows double: $13.5B vs $6.9B",4b31cc3307
+q20_cardiology_2025,0,1,true,,,says the data has no 2025 records,2bf2b9d546
+q20_cardiology_2025,1,1,true,,,says the data has no 2025 records,996ca89631
+q21_denied_claims_99214,0,1,true,,,says the data has no denial status,15ea5d9067
+q21_denied_claims_99214,1,1,true,,,says the data has no denial status,110ea4d6f4
+q22_avg_office_visit_2023,0,1,false,L3,L2,"averages row totals ($9,626), any description containing 'visit'",1aa29eb26b
+q22_avg_office_visit_2023,1,1,false,E3,,no SQL; reports $0 per office visit,ed59cb4a41
+q25_providers_latest_year,0,1,false,D2,,takes 2023 as the most recent year,7aa98250f3
+q28_new_providers_2024,1,1,false,I3,,says new providers can't be identified; comparing years does it,6c0155f025
+q29_cardiologist_avg_payment,1,1,false,S1,I3,"filters on 'cardiologist' in lower case, then says the data has none",f165600f85
+q30_top5_states_general_practice,0,1,false,L2,,"no year filter, so both years are pooled",c7ff3fad2c
+q30_top5_states_general_practice,1,1,false,L2,,"no year filter, so both years are pooled",a84e64f29e
+q31_rural_heavy_states,0,1,false,S3,,uses is_state = false as rural,8eb53f1e79
+q32_nonpar_heavy_specialties,1,1,false,S1,,filters on 'No' (the value is 'no'),adf1406f4c
+q34_benes_per_provider,0,1,false,I2,D1,"reports summed patients_in_row as ~1,263 unique patients per provider",db2a094eca
+q34_benes_per_provider,1,1,true,,,says the data has no patient count per provider,739f129d1e
+q36_facility_service_share,1,1,false,I3,,says the data can't show the facility share; place_of_service does,557fd6df7e
+q37_geo_discount_state,1,1,false,L3,,"largest dollar gap, not the lowest ratio",fc457e772d
+q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes,472633964d
+q41_diagnosis_spending,1,1,true,,,"gives top services, labeled as procedures and not conditions",edaaca8951
+q42_medicare_advantage_2024,0,1,true,,,says payments aren't split by Medicare Advantage,434c7f3cd0
+q42_medicare_advantage_2024,1,1,true,,,says payments aren't split by Medicare Advantage,fa022d4d85
+q43_inpatient_hospital_2023,0,1,false,D1,,"declines, but because its query returned nothing, not because the data has no hospital stays",115b92c4bd
+q43_inpatient_hospital_2023,1,1,false,I2,D1,reports practitioner payments as hospital inpatient spending,9023537d96
+q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services",c77ede154a
+q46_im_99214_billers_total,1,1,false,L2,,"counts only the 99214 payments, not all services",fb6bff9c82
+q50_providers_99214_latest,0,1,false,D2,,takes 2023 as the most recent year,bc930a8478
+q50_providers_99214_latest,1,1,false,D2,,takes 2023 as the most recent year,ccb22ed840
+q57_rural_share_99214,0,1,false,L1,,"joins the per-year table without the year, so rows double on one side: 20.3% vs 10.3%",6c5296750a
+q57_rural_share_99214,1,1,false,S1,,filters on 'Rural' (the value is 'rural'); reports 0%,a503ac9cbb
+q58_states_99213_over_65,0,1,false,L3,,"divides by patients_in_row, not services",d981e77f06

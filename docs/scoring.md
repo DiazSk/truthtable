@@ -8,7 +8,8 @@
    Any server that speaks the OpenAI chat-completions protocol works: Ollama, Gemini, most hosts.
 3. **Scoring** re-runs the submitted SQL and compares results, not SQL text: numbers to about 4
    significant figures, columns matched by value (names and extra columns don't matter), top-k
-   accepting any tie-break, ambiguous questions accepting any listed interpretation.
+   accepting any tie-break, ambiguous questions accepting any listed interpretation. A question can list other spellings of a
+   value (`spelled`), so North Dakota counts as ND.
    For single numbers the written answer counts too: right SQL with a different number in the prose
    fails, and a right number whose SQL returns only its parts (one row per year, say) passes, unless
    it is just the SQL's own wrong value rounded.

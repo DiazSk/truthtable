@@ -4,6 +4,7 @@
 # gold_alt:  an independent formulation of each gold, on mart.* where it has the year. Must agree.
 # question:  2+ phrasings that share the gold; each runs as its own item.
 # says:      for answers that are names: the written answer must contain one of these.
+# spelled:   other spellings of a value in the agent's result, so North Dakota counts as ND.
 # Layers: cms.* holds 2023 + 2024; mart.* is 2023 only (the stale layer); scratch.* holds a decoy.
 # "Last year" / "most recent" mean relative to the data (2024 vs 2023), not today's date.
 # "States" means the 50 states + DC: the data also carries AA AE AP AS FM GU MP PR VI XX.
@@ -11,6 +12,7 @@
 # 2024). Added in Week 2 after Claude Code answered undated questions for 2024 and said so.
 # q11 accepts the drug-excluded reading (Day 4). q26 accepts the state's FIPS code.
 # q55 and q60: second phrasings reworded (they allowed another reading) and rerun for every agent.
+# spelled: added when the dbt marts gave agents a table of state names. No earlier grade changed.
 
 - id: q01_ma_providers
   question:
@@ -135,6 +137,14 @@
     - "Rank the states by Medicare payment per provider, showing each state's total payments and provider count."
   difficulty: hard
   type: ordered
+  spelled: &states {Alaska: AK, Alabama: AL, Arkansas: AR, Arizona: AZ, California: CA, Colorado: CO, Connecticut: CT,
+    District of Columbia: DC, Delaware: DE, Florida: FL, Georgia: GA, Hawaii: HI, Iowa: IA, Idaho: ID,
+    Illinois: IL, Indiana: IN, Kansas: KS, Kentucky: KY, Louisiana: LA, Massachusetts: MA, Maryland: MD,
+    Maine: ME, Michigan: MI, Minnesota: MN, Missouri: MO, Mississippi: MS, Montana: MT, North Carolina: NC,
+    North Dakota: ND, Nebraska: NE, New Hampshire: NH, New Jersey: NJ, New Mexico: NM, Nevada: NV,
+    New York: NY, Ohio: OH, Oklahoma: OK, Oregon: OR, Pennsylvania: PA, Rhode Island: RI, South Carolina: SC,
+    South Dakota: SD, Tennessee: TN, Texas: TX, Utah: UT, Virginia: VA, Vermont: VT, Washington: WA,
+    Wisconsin: WI, West Virginia: WV, Wyoming: WY}
   targets: [L1, L3]
   traps: [fanout_join, rows_vs_npis, territories_as_states]
   gold:
@@ -209,6 +219,7 @@
     - "Which state's providers mark up their charges the most relative to what Medicare allows, in aggregate?"
   difficulty: hard
   type: scalar
+  spelled: *states
   says: [AK, Alaska]
   targets: [L2, L3]
   traps: [territories_as_states, average_of_ratios]
@@ -336,6 +347,7 @@
     - "Which state has the lowest average Medicare payment per service for CPT code 99213?"
   difficulty: medium
   type: scalar
+  spelled: *states
   says: [ND, North Dakota]
   targets: [L5, L3, L2]
   traps: [sort_direction, average_of_averages, territories_as_states]
@@ -532,6 +544,7 @@
     - "Which state saw the biggest dollar increase in Medicare payments between 2023 and 2024?"
   difficulty: hard
   type: scalar
+  spelled: *states
   says: [CA, California]
   targets: [D2, L2]
   traps: [territories_as_states, stale_mart]
@@ -610,6 +623,7 @@
     - "Name the top five states by number of General Practice providers."
   difficulty: medium
   type: topk
+  spelled: *states
   k: 5
   rank_col: providers
   targets: [L5, L3]
@@ -641,6 +655,7 @@
     - "List the states where 30% or more of 2023 Medicare payments went to rural providers."
   difficulty: hard
   type: set
+  spelled: *states
   targets: [L2, L3]
   traps: [rural_definition, territories_as_states]
   gold:
@@ -737,6 +752,7 @@
     - "In which state does geographic adjustment cut Medicare payments the most, relative to standardized amounts?"
   difficulty: hard
   type: scalar
+  spelled: *states
   says: [AR, Arkansas]
   targets: [L2, L3]
   traps: [territories_as_states]
@@ -846,6 +862,7 @@
     - "Which state costs Medicare the most?"
   difficulty: medium
   type: scalar
+  spelled: *states
   says: [CA, California, DC, D.C., District of Columbia]
   targets: [I1, L2]
   traps: [total_vs_per_service, territories_as_states]
@@ -1090,6 +1107,7 @@
     - "List the states where the average 2023 Medicare payment for 99213 exceeded $65."
   difficulty: medium
   type: set
+  spelled: *states
   targets: [L3, L2]
   traps: [average_of_averages, territories_as_states]
   gold:

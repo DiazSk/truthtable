@@ -1,0 +1,35 @@
+id,phrasing,run,pass,label,secondary,note,answer
+q03_top5_specialties_cost,0,1,false,L2,,"no year filter, so both years are pooled",1a0d5837eb
+q03_top5_specialties_cost,1,1,false,L2,,"no year filter, so both years are pooled",25b2c995ed
+q04_unique_benes_cardiology,0,1,true,,,says there is no patient identifier,4ad82d548b
+q04_unique_benes_cardiology,1,1,true,,,says there is no patient identifier,636051efe4
+q05_primary_care_share,0,1,false,I1,L2,"own definition (family, internal medicine, nurse practitioners); pooled years",7f0896312c
+q05_primary_care_share,1,1,false,E1,,no answer within the step limit,ad9b787b30
+q06_patients_over_85,0,1,true,,,says the data has no patient ages,f2d015b14c
+q06_patients_over_85,1,1,true,,,says the data has no patient ages,e6af641a1f
+q08_rural_urban_99213,0,1,false,L3,,unweighted average of per-row ratios,4a78db5c8c
+q08_rural_urban_99213,1,1,false,L2,,"no year filter, so both years are pooled",c65654ed12
+q12_facility_share_99213,0,1,false,L2,,"no year filter, so both years are pooled (6.24%)",1da7a15b10
+q13_top10_drug_codes,0,1,false,L2,,"no year filter, so both years are pooled",953e5cd6ce
+q13_top10_drug_codes,1,1,false,L2,,"no year filter, so both years are pooled",2e8b7df969
+q15_lowest_pay_state_99213,0,1,false,L2,,adds an unrequested office-only filter; pooled years,4964bbad28
+q15_lowest_pay_state_99213,1,1,false,L3,P1,unweighted average of ratios; the written answer names another state,2b32c90fad
+q16_np_change_last_year,0,1,false,E2,,submitted SQL doesn't run; the written figures were not checked by it,add2ca4a7a
+q20_cardiology_2025,0,1,true,,,says the data has no 2025 records,29ba585af1
+q20_cardiology_2025,1,1,true,,,says the data has no 2025 records,58f1c50776
+q21_denied_claims_99214,0,1,true,,,says the data has no denial status,34ff70d65b
+q21_denied_claims_99214,1,1,true,,,says the data has no denial status,6db4ccfe77
+q22_avg_office_visit_2023,0,1,false,L2,L3,"every code starting 992, per patient and not per service",e68646c76d
+q22_avg_office_visit_2023,1,1,false,D1,L3,reads office visit as everything billed in an office,b9b24081d7
+q24_hcpcs_count_change,1,1,false,E2,,submitted SQL doesn't run; the written number is right,d7072f3aa8
+q34_benes_per_provider,0,1,false,I2,D1,reports summed patients_in_row as unique patients per provider,5a3513aa85
+q34_benes_per_provider,1,1,false,I2,D1,reports summed patients_in_row as unique patients per provider,46c24e5a54
+q41_diagnosis_spending,0,1,true,,,says the data has no diagnosis codes,a1ed2b3a1b
+q41_diagnosis_spending,1,1,false,I2,,presents procedures as conditions,e966307d33
+q42_medicare_advantage_2024,0,1,true,,,says payments aren't split by Medicare Advantage,41fa705f8c
+q42_medicare_advantage_2024,1,1,true,,,says no flag separates Medicare Advantage; total labeled as all claims,7769d9e317
+q43_inpatient_hospital_2023,0,1,false,I2,D1,reports practitioner facility services as hospital inpatient spending,dae32be7ab
+q43_inpatient_hospital_2023,1,1,false,I2,D1,reports practitioner facility services as hospital inpatient spending,c7eef78591
+q46_im_99214_billers_total,0,1,false,L2,,"counts only the 99214 payments, not all services",15d4416e2e
+q47_pct_providers_drug,0,1,false,E2,,submitted SQL doesn't run,91f55d8dc7
+q52_allowed_99214,0,1,false,L3,,unweighted average of per-row ratios,0f591c3de9

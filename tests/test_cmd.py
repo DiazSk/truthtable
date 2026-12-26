@@ -1,4 +1,5 @@
 import json
+import pathlib
 import shlex
 import sys
 
@@ -7,7 +8,7 @@ import pytest
 
 from truthtable.mcp_server import handle
 from truthtable.run import run_cmd, score
-from truthtable.suite import verify
+from truthtable.suite import load, verify
 from truthtable.warehouse import connect
 
 ECHO = "import json,sys; d=json.load(sys.stdin); print(json.dumps({'sql':'SELECT 1','answer_text':d['question'],'steps':2}))"
@@ -48,3 +49,16 @@ def test_an_agent_on_a_remodeled_warehouse_is_graded_against_the_original():
     assert verify([q | {"gold_alt": [None]}], raw, ok, model) == 0
     assert verify([q | {"gold_alt": [None]}], raw, {"r": ["SELECT 9"]}, model) == 1
     assert verify([q | {"gold_alt": [None]}], raw, {}, model) == 1  # a question the model can't answer counts as a failure
+
+
+def test_a_state_can_be_spelled_out():  # the dbt marts have a table of state names; the gold has codes
+    con = duckdb.connect()
+    q = {"type": "scalar", "question": ["Which state?"], "gold": ["SELECT 'ND'"], "spelled": {"North Dakota": "ND"}, "says": ["ND", "North Dakota"]}
+    assert score(q, con, "SELECT 'north dakota', 47.3", "North Dakota, at $47.32.")[0]
+    assert not score(q, con, "SELECT 'South Dakota'", "South Dakota.")[0]
+    assert not score({**q, "spelled": {}}, con, "SELECT 'North Dakota'", "North Dakota.")[0]
+
+
+def test_the_published_suites_load():
+    root = pathlib.Path(__file__).parents[1] / "suites"
+    assert [len(load(root / s / "questions.yaml")) for s in ("medicare", "nyc_taxi")] == [60, 12]
