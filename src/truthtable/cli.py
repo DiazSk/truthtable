@@ -3,6 +3,8 @@ import importlib
 import runpy
 import sys
 
+import yaml
+
 COMMANDS = {  # name: (module, what it does)
     "demo": ("demo", "see what it catches, with no model or API key"),
     "check": ("suite", "prove that a suite's right answers agree with a second query"),
@@ -28,7 +30,11 @@ def main():
         print(importlib.import_module(module + (".__main__" if name == "demo" else "")).__doc__.strip())
         return
     sys.argv = [f"truthtable {name}", *args]
-    runpy.run_module(module, run_name="__main__")
+    try:
+        runpy.run_module(module, run_name="__main__")
+    except yaml.YAMLError as exc:
+        print(f"truthtable {name}: {exc}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

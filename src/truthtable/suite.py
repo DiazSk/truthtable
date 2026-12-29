@@ -21,19 +21,38 @@ TYPES = {"scalar", "set", "ordered", "topk", "unanswerable"}
 def load(path):
     with open(path, encoding="utf-8") as f:
         qs = yaml.safe_load(f)
-    ids = [q["id"] for q in qs]
-    assert len(ids) == len(set(ids)), "duplicate question ids"
-    for q in qs:
+    if not isinstance(qs, list):
+        raise yaml.YAMLError("expected a list of questions")
+    ids = set()
+    for i, q in enumerate(qs, 1):
+        if not isinstance(q, dict):
+            raise yaml.YAMLError(f"question {i}: expected a mapping")
+        if "id" not in q:
+            raise yaml.YAMLError(f"question {i}: missing 'id'")
         qid = q["id"]
-        assert q["type"] in TYPES, f"{qid}: unknown type {q['type']!r}"
-        # every phrasing of a question shares its gold; run.py runs each phrasing separately
-        assert isinstance(q["question"], list) and len(q["question"]) >= 2, f"{qid}: question needs 2+ phrasings"
+        if not isinstance(qid, (str, int)) or not str(qid).strip():
+            raise yaml.YAMLError(f"question {i}: expected a nonempty id")
+        if qid in ids:
+            raise yaml.YAMLError(f"{qid}: duplicate question id")
+        ids.add(qid)
+        for key in ("type", "question"):
+            if key not in q:
+                raise yaml.YAMLError(f"{qid}: missing {key!r}")
+        if not isinstance(q["type"], str) or q["type"] not in TYPES:
+            raise yaml.YAMLError(f"{qid}: unknown type {q['type']!r}, expected one of {', '.join(sorted(TYPES))}")
+        if not isinstance(q["question"], list) or len(q["question"]) < 2:
+            raise yaml.YAMLError(f"{qid}: question needs 2+ phrasings")
         if q["type"] == "unanswerable":
-            assert "gold" not in q and q.get("reason"), f"{qid}: unanswerable needs a reason, no gold"
+            if "gold" in q or not q.get("reason"):
+                raise yaml.YAMLError(f"{qid}: unanswerable needs a reason, no gold")
             continue
-        # gold is the accept-set, primary interpretation first; gold_alt pairs with it 1:1
-        assert q.get("gold") and len(q.get("gold_alt", [])) == len(q["gold"]), f"{qid}: gold/gold_alt must pair"
-        assert q["type"] != "topk" or {"k", "rank_col"} <= q.keys(), f"{qid}: topk needs k and rank_col"
+        gold, alt = q.get("gold"), q.get("gold_alt")
+        if not isinstance(gold, list) or not gold:
+            raise yaml.YAMLError(f"{qid}: expected a nonempty list of gold queries")
+        if not isinstance(alt, list) or len(alt) != len(gold):
+            raise yaml.YAMLError(f"{qid}: expected one gold_alt entry per gold query ({len(gold)} total)")
+        if q["type"] == "topk" and not {"k", "rank_col"} <= q.keys():
+            raise yaml.YAMLError(f"{qid}: topk needs k and rank_col")
     return qs
 
 
