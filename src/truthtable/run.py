@@ -117,16 +117,20 @@ def main():
                                                  for d in docs])
     api_key = os.environ[a.api_key_env] if a.api_key_env else None
 
+    counts = {True: 0, False: 0, None: 0}
     done = set()
     if os.path.exists(a.out):
         with open(a.out, encoding="utf-8") as f:
-            done = {(r["id"], r.get("phrasing", 0), r["model"], r["context"], r["run"]) for r in map(json.loads, f)}
+            for r in map(json.loads, f):
+                if r["model"] == a.model and r["context"] == ctx_name:
+                    done.add((r["id"], r.get("phrasing", 0), r["run"]))
+                    counts[r["pass"]] += 1
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
 
     with open(a.out, "a", encoding="utf-8") as f:
         for run in range(1, a.runs + 1):
             for q, (ph, question) in ((q, x) for q in qs for x in enumerate(q["question"])):
-                if (q["id"], ph, a.model, ctx_name, run) in done:
+                if (q["id"], ph, run) in done:
                     continue
                 t = time.monotonic()
                 res = run_cmd(a.cmd, question, context, a.db) if a.cmd else \
@@ -140,8 +144,11 @@ def main():
                                     "messages": res["messages"], "agent_meta": res.get("agent_meta")},
                                    default=str) + "\n")
                 f.flush()
+                counts[passed] += 1
                 mark = {True: "PASS", False: "FAIL", None: "JUDGE"}[passed]
                 print(f"{mark:5} {q['id']:32}#{ph} {seconds:6.1f}s {res['steps']:2} steps  {reason}", flush=True)
+
+    print(f"{counts[True]}/{sum(counts.values())} right, {counts[None]} to grade by hand")
 
 
 if __name__ == "__main__":
