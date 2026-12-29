@@ -108,7 +108,13 @@ def main():
     if (a.context == "m0") != bool(a.gold_db):
         p.error("--context m0 and --gold-db go together: results from different warehouses must not share a label")
 
-    qs = [q for q in load(a.suite) if not a.only or q["id"] in a.only]
+    suite_qs = load(a.suite)
+    if a.only:
+        known = {q["id"] for q in suite_qs}
+        unknown = [qid for qid in a.only if qid not in known]
+        if unknown:
+            p.error(f"--only: no question with id {', '.join(unknown)} in {a.suite}")
+    qs = [q for q in suite_qs if not a.only or q["id"] in a.only]
     con = connect(a.db)
     gold_con = connect(a.gold_db) if a.gold_db else con
     ctx_name = a.context

@@ -7,6 +7,7 @@ import duckdb
 import pytest
 
 from truthtable.mcp_server import handle
+from truthtable import run as run_module
 from truthtable.run import run_cmd, score
 from truthtable.suite import load, verify
 from truthtable.warehouse import connect
@@ -62,3 +63,14 @@ def test_a_state_can_be_spelled_out():  # the dbt marts have a table of state na
 def test_the_published_suites_load():
     root = pathlib.Path(__file__).parents[1] / "suites"
     assert [len(load(root / s / "questions.yaml")) for s in ("medicare", "nyc_taxi")] == [60, 12]
+
+
+def test_only_with_an_unknown_id_errors_and_names_it(monkeypatch, capsys):
+    monkeypatch.setattr(run_module, "load", lambda suite: [{"id": "known-q"}])
+    argv = ["truthtable", "suite.yaml", "w.duckdb", "out.jsonl",
+            "--model", "m", "--cmd", "true", "--only", "known-q", "typo-q"]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit) as exc:
+        run_module.main()
+    assert exc.value.code == 2
+    assert "typo-q" in capsys.readouterr().err
