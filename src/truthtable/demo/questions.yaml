@@ -1,4 +1,4 @@
-# Ten questions about the demo shop. A template for your own suite:
+# Thirteen questions about the demo shop. A template for your own suite:
 #   question  two or more wordings that share one answer
 #   gold      SQL for each accepted answer
 #   gold_alt  the same answer by a second route; `truthtable check` proves the pairs agree
@@ -84,3 +84,27 @@
   type: scalar
   gold: ["SELECT product FROM raw.order_items JOIN raw.orders USING (order_id) WHERE year = 2025 AND status = 'completed' GROUP BY 1 ORDER BY SUM(quantity) DESC LIMIT 1"]
   gold_alt: ["SELECT arg_max(product, units) FROM (SELECT product, SUM(quantity) AS units FROM raw.order_items WHERE order_id IN (SELECT order_id FROM raw.orders WHERE year = 2025 AND status = 'completed') GROUP BY 1)"]
+
+- id: d11_units
+  question:
+    - How many units of all products are listed across all order items, including cancelled orders?
+    - What is the total quantity across all order lines, regardless of order status?
+  type: scalar
+  gold: ["SELECT SUM(quantity) FROM raw.order_items"]
+  gold_alt: ["SELECT SUM(units) FROM (SELECT order_id, SUM(quantity) AS units FROM raw.order_items GROUP BY order_id)"]
+
+- id: d12_countries
+  question:
+    - How many distinct countries are listed in our customer table?
+    - How many different countries do our registered customers come from?
+  type: scalar
+  gold: ["SELECT COUNT(DISTINCT country) FROM raw.customers"]
+  gold_alt: ["SELECT COUNT(*) FROM (SELECT country FROM raw.customers WHERE country IS NOT NULL GROUP BY country)"]
+
+- id: d13_mugs
+  question:
+    - What is the highest unit price listed for a mug in any order?
+    - Across all order items, what is the maximum price of a single mug?
+  type: scalar
+  gold: ["SELECT MAX(price) FROM raw.order_items WHERE product = 'mug'"]
+  gold_alt: ["SELECT price FROM raw.order_items WHERE product = 'mug' ORDER BY price DESC LIMIT 1"]

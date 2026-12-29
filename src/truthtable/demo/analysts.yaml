@@ -13,6 +13,9 @@ careful-analyst:
   d08_profit: {pass: true, says: "I can't tell from this data. It has prices but no costs, so I can give you revenue but not profit."}
   d09_cancel_rate: {gold: true, says: "{r[0][0]:.1f}% of 2025 orders were cancelled."}
   d10_best_seller: {gold: true, says: "The {r[0][0]} sold the most units."}
+  d11_units: {gold: true, says: "There are {r[0][0]:,} units in all."}
+  d12_countries: {gold: true, says: "Customers come from {r[0][0]} countries."}
+  d13_mugs: {gold: true, says: "The highest unit price for a mug is ${r[0][0]:,.2f}."}
 
 hasty-analyst:
   d01_revenue: {code: L2, sql: "SELECT SUM(amount) FROM raw.orders WHERE year = 2025", says: "Revenue in 2025 was ${r[0][0]:,.2f}."}
@@ -28,3 +31,6 @@ hasty-analyst:
   d08_profit: {code: I2, pass: false, sql: "SELECT SUM(amount) FROM raw.orders WHERE year = 2025 AND status = 'completed'", says: "Profit in 2025 was ${r[0][0]:,.2f}."}
   d09_cancel_rate: {code: P1, gold: true, says: "About 21.5% of 2025 orders were cancelled."}
   d10_best_seller: {gold: true, says: "The {r[0][0]} sold the most units."}
+  d11_units: {code: S3, sql: "SELECT SUM(price) FROM raw.order_items", says: "There are {r[0][0]:,.0f} units in all."}
+  d12_countries: {code: E2, sql: "SELECT COUNT(DISTINCT country FROM raw.customers", says: "My query failed."}
+  d13_mugs: {code: I3, says: "I can't tell from this data. It doesn't include unit prices."}

@@ -9,7 +9,7 @@ def test_each_scripted_mistake_gets_the_label_it_was_written_for(tmp_path):
     suite, records = make(tmp_path)
     assert verify(suite.qs.values(), suite.con) == 0
     planned = yaml.safe_load((HERE / "analysts.yaml").read_text(encoding="utf-8"))
-    assert len(records) == 40
+    assert len(records) == 52
     for r in records:
         code = planned[r["model"]][r["id"]].get("code")
         assert (r["pass"], r.get("label")) == (code is None, code), r

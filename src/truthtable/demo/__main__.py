@@ -24,7 +24,7 @@ HERE = Path(__file__).parent
 STORY = {
     "title": "What would you have believed?",
     "answer": "One analyst is careful. The other sounds just as sure.",
-    "intro": "This is the truthtable demo: ten questions about a made-up online shop, each asked two ways. "
+    "intro": "This is the truthtable demo: thirteen questions about a made-up online shop, each asked two ways. "
              "The two analysts are scripts, not AI models, so these scores say nothing about any AI.",
     "names": {"careful-analyst": "Careful analyst", "hasty-analyst": "Hasty analyst"},
     "about": {"careful-analyst": "scripted", "hasty-analyst": "scripted, makes a different classic mistake each time"},
@@ -47,7 +47,10 @@ def make(out):
         for name, answers in analysts.items():
             a = answers[q["id"]]
             sql = q["gold"][0] if a.get("gold") else a.get("sql", "")
-            says = a["says"].format(r=run_sql(con, sql)[1] if sql else None)
+            # Let score handle invalid SQL when the scripted reply needs no rows.
+            says = a["says"]
+            if "{r" in says:
+                says = says.format(r=run_sql(con, sql)[1])
             passed, reason, error = score(q, con, sql, says)
             records += [{"id": q["id"], "phrasing": ph, "question": text, "model": name, "context": "c0", "run": 1,
                          "pass": a.get("pass", passed), "reason": reason, "error": error, "sql": sql, "answer_text": says, "steps": 1, "seconds": 0}
