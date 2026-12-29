@@ -2,6 +2,8 @@ import duckdb
 import pytest
 
 from truthtable.classify import Suite, classify
+from truthtable.demo.__main__ import HERE
+from truthtable.suite import load
 
 NOT_STATES = "state NOT IN ('PR', 'GU')"
 QS = [
@@ -56,6 +58,28 @@ def test_failed_sql_and_misreported_number(suite):
     r = {"id": "avg", "sql": "SELECT 1", "answer_text": "9", "error": None, "reason": "right SQL, but the written answer gives a different number"}
     assert classify(suite, r)[0] == "P1"
     assert classify(suite, {**r, "error": "BinderException: no column"})[0] == "E2"
+
+
+def test_one_to_many_join_only_multiplies_an_order_total():
+    with duckdb.connect() as con:
+        con.execute((HERE / "shop.sql").read_text(encoding="utf-8"))
+        con.execute("CREATE TABLE raw.coupons AS SELECT * FROM (VALUES (1), (2), (NULL)) t(order_id)")
+        shop = Suite(load(HERE / "questions.yaml"), con)
+        r = {"id": "d01_revenue", "answer_text": None, "error": None, "reason": "wrong total"}
+        where = " WHERE o.year = 2025 AND o.status = 'completed'"
+        joined = " FROM raw.orders o JOIN raw.order_items i ON i.order_id = o.order_id" + where
+        reverse = " FROM raw.order_items i JOIN raw.orders o ON o.order_id = i.order_id" + where
+        assert classify(shop, dict(r, sql="SELECT SUM(o.amount)" + joined))[0] == "L1"
+        assert classify(shop, dict(r, sql="SELECT SUM(amount)" + reverse))[0] == "L1"
+        # A filter can still make an item total wrong, but the join counts each item once.
+        wrong_filter = "SELECT SUM(i.quantity)" + joined + " AND i.quantity > 1"
+        assert classify(shop, dict(r, sql=wrong_filter))[0] == "L2"
+        assert classify(shop, dict(r, sql="SELECT SUM(DISTINCT o.amount)" + joined))[0] != "L1"
+        semi = "SELECT SUM(o.amount)" + joined.replace(" JOIN ", " SEMI JOIN ") + " AND o.amount > 100"
+        assert classify(shop, dict(r, sql=semi))[0] == "L2"
+        # A missing key cannot match an order, let alone duplicate one.
+        coupons = "SELECT SUM(o.amount) FROM raw.orders o JOIN raw.coupons c ON c.order_id = o.order_id" + where
+        assert classify(shop, dict(r, sql=coupons))[0] == "L2"
 
 
 def test_code_returned_instead_of_name():

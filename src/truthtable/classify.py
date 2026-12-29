@@ -115,7 +115,7 @@ class Suite:
         return run_sql(self.con, f'SELECT count(*) FROM (SELECT 1 FROM {table} WHERE "{col}" {op} ' + "'" + value.replace("'", "''") + "' LIMIT 1)")[1][0][0]
 
     def repeats(self, table, col):
-        return self.rows(f'SELECT count(*) > count(DISTINCT "{col}") FROM {table}')[0][0]
+        return self.rows(f'SELECT count("{col}") > count(DISTINCT "{col}") FROM {table}')[0][0]
 
     def years(self, tree):
         """Years a query pins its period column to."""
@@ -270,9 +270,24 @@ def causes(s, r):
         if (on := j.args.get("on")) and any(a[0] == "sum" for a in aggs):
             alias = {t.alias_or_name.lower(): f"{t.db}.{t.name}".lower() for t in tree.find_all(exp.Table)}
             keys = {alias.get(c.table.lower(), ""): c.name for c in on.find_all(exp.Column)}
-            if len(keys) == 2 and all(t in s.columns for t in keys) and all(
-                    s.repeats(t, k) for t, k in keys.items()):
+            if len(keys) != 2 or not all(t in s.columns for t in keys):
+                continue
+            repeated = {t for t, k in keys.items() if s.repeats(t, k)}
+            if len(repeated) == 2:
                 yield "L1", f"joins {' to '.join(keys)} on a key that repeats in both, so rows multiply"
+            elif (repeated and isinstance(on, exp.EQ) and isinstance(on.this, exp.Column)
+                  and isinstance(on.expression, exp.Column) and not j.is_semi_or_anti_join and j.method != "ASOF"):
+                # Each match copies the row on the unique side, not the matching row's own measure.
+                many, = repeated
+                one, = keys.keys() - repeated
+                for kind, _, _, agg in aggs:
+                    col = agg.this
+                    if kind != "sum" or not isinstance(col, exp.Column) or agg.find_ancestor(exp.Select) is not j.parent:
+                        continue
+                    sources = {alias.get(col.table.lower())} if col.table else {t for t in tables if col.name.lower() in s.columns[t]}
+                    if sources == {one}:
+                        yield "L1", f"joins {one} to {many}, so {col.name} is summed once per matching row in {many}"
+                        break
 
     missing = sorted(wanted.keys() - _names(tree))
     yield "L2", f"never filters on {', '.join(missing)}; the right query does" if missing \
